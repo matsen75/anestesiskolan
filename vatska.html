@@ -1,0 +1,1465 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Perioperativ vätskeskola</title>
+<meta name="theme-color" content="#0A746F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anestesiskolan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: kursplan i sidopanel, en lektion i taget. Färger kodar vätskerum: ICV blå, interstitium grön, plasma bärnsten, blod röd. */
+:root{
+  --bg:#F2F6F6; --surface:#FFFFFF; --surface2:#E8EFEF; --ink:#13262A; --muted:#536A6E; --line:#D2DEDF;
+  --accent:#0A746F; --accent-ink:#FFFFFF; --accent-soft:#D6EDEA;
+  --icv:#3462A8; --isf:#2C977B; --plasma:#C48E0C; --blood:#B0322A;
+  --ok:#2A814C; --warn:#A86400; --crit:#BC3127;
+  --ok-soft:#E0F1E6; --warn-soft:#FAEED8; --crit-soft:#F8E0DD;
+  --mon:#0D191B; --mon2:#152427; --mon-ink:#D4EEEA; --mon-dim:#7E9A9C;
+  --hr:#4BD67F; --map:#FF6B6B; --spo2:#5CC8F0; --tmp:#F2D36B;
+  --f-display:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:600;margin-top:.4rem}
+h3{font-size:1.02rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.mono,output,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:22px 16px 40px}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand svg{flex:none}
+.brand b{font-family:var(--f-display);font-size:1.02rem;line-height:1.15;display:block}
+.brand small{color:var(--muted);font-size:.8rem}
+.prog{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin:4px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.progtxt{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.lvl{margin-top:14px}
+.lvl-h{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.lvl-h span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface2);color:var(--ink);font-family:var(--f-mono);font-size:.7rem;letter-spacing:0}
+.navlink{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 28px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:.95rem;line-height:1.3;position:relative}
+.navlink:hover{background:var(--surface2)}
+.navlink.on{background:var(--accent-soft);font-weight:600}
+.navlink::before{content:"";position:absolute;left:10px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;border:1.5px solid var(--line)}
+.navlink.done::before{background:var(--accent);border-color:var(--accent)}
+
+.topbar{display:none;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));align-items:center;gap:12px}
+.topbar b{font-family:var(--f-display);font-size:.98rem}
+.menubtn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:6px 12px;cursor:pointer}
+.scrim{display:none}
+main{padding-block:30px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.wrap{max-width:920px;margin:0 auto;display:grid;gap:22px}
+@media (max-width:900px){
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}
+  .app{grid-template-columns:1fr}
+  .topbar{display:flex}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(320px,88vw);z-index:40;transform:translateX(-102%);transition:transform .22s;padding-top:calc(22px + env(safe-area-inset-top,0px));padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .nav-open .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  .nav-open .scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.3)}
+}
+
+.lesson{display:grid;gap:20px}
+.eyebrow{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.lead{font-size:1.12rem;color:var(--ink);max-width:68ch}
+.prose{display:grid;gap:10px;max-width:70ch}
+.prose ul,.prose ol{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:16px;min-width:0}
+.card > h2{margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.note{padding:14px 16px;border-radius:var(--r);background:var(--surface2);display:grid;gap:6px;align-content:start}
+.note p,.note li{font-size:.96rem}
+.note ul{margin:0;padding-left:1.1em}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:.98rem}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.crit{border-color:var(--crit);background:var(--crit-soft)}
+.callout b{font-weight:700}
+
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 20px}
+.ctrl{display:grid;gap:4px;min-width:0}
+.ctrl label{font-size:.88rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctrl label output{color:var(--ink);font-weight:600;font-size:.88rem}
+input[type=range]{width:100%;accent-color:var(--accent);height:24px}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:.92rem;line-height:1.3}
+.seg button:hover,.btn:hover{border-color:var(--accent)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:10px 12px;border-radius:8px;background:var(--surface2);display:grid;gap:2px;min-width:0}
+.stat small{font-size:.76rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.stat b{font-family:var(--f-mono);font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.stat i{font-style:normal;font-size:.8rem;color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.neu{background:var(--surface2);color:var(--muted)}
+
+.fig{width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:300px}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .axis{stroke:var(--muted);stroke-width:1}
+svg .tick{fill:var(--muted);font:11px var(--f-mono)}
+svg .axlab{fill:var(--muted);font:600 11.5px var(--f-body)}
+svg .lbl{fill:var(--ink);font:600 12.5px var(--f-body)}
+svg .lbls{fill:var(--muted);font:12px var(--f-body)}
+svg .lblm{fill:var(--ink);font:600 12px var(--f-mono)}
+
+.tbl{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:520px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--accent-soft)}
+tr.ref td{color:var(--muted);font-style:italic}
+
+.check{border:1px dashed var(--accent);border-radius:var(--r);padding:16px;display:grid;gap:10px;background:var(--surface)}
+.check .q{font-weight:600}
+.check .q::before{content:"Kontrollfråga";display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.opts{display:grid;gap:6px}
+.opts button{text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opts button:hover{border-color:var(--accent)}
+.opts button.right{background:var(--ok-soft);border-color:var(--ok)}
+.opts button.wrong{background:var(--crit-soft);border-color:var(--crit)}
+.fb{font-size:.95rem}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--crit)}
+
+.lesson-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:18px}
+.lesson-foot .row{gap:10px}
+
+/* Hem */
+.hero{display:grid;gap:14px;padding:6px 0 4px}
+.hero h1{font-size:clamp(2rem,4.6vw,3rem);letter-spacing:-.02em;max-width:18ch}
+.hero p{max-width:62ch;font-size:1.1rem;color:var(--muted)}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.lvlcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px;align-content:start}
+.lvlcard .n{font-family:var(--f-mono);font-size:.78rem;color:var(--accent);font-weight:600;letter-spacing:.05em}
+.lvlcard ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.lvlcard a{text-decoration:none;color:var(--ink);font-size:.95rem}
+.lvlcard a:hover{color:var(--accent);text-decoration:underline}
+.lvlcard a.done::after{content:" ✓";color:var(--accent);font-weight:700}
+.ladder{display:flex;gap:4px;align-items:flex-end;height:40px}
+.ladder i{flex:1;background:var(--accent-soft);border-radius:3px 3px 0 0}
+.ladder i.f{background:var(--accent)}
+.disc{font-size:.86rem;color:var(--muted);max-width:75ch}
+
+/* Tecken-rutnät */
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.sign{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 14px;text-align:left;cursor:pointer;display:grid;gap:6px;align-content:start}
+.sign:hover{border-color:var(--accent)}
+.sign h3{font-size:.98rem;display:flex;justify-content:space-between;gap:8px}
+.sign h3::after{content:"+";color:var(--accent);font-family:var(--f-mono)}
+.sign[aria-expanded="true"] h3::after{content:"–"}
+.sign .more{display:none;font-size:.9rem;color:var(--ink)}
+.sign[aria-expanded="true"] .more{display:grid;gap:4px}
+.sign .more em{font-style:normal;color:var(--warn);font-weight:600}
+
+.case{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:10px;background:var(--surface)}
+.case .v{font-size:.95rem}
+
+/* Flöde */
+.flow{display:grid;gap:8px;justify-items:center;text-align:center}
+.flow .box{border:1.5px solid var(--accent);border-radius:9px;padding:8px 14px;background:var(--surface);max-width:420px;font-size:.93rem}
+.flow .box.q{border-style:dashed}
+.flow .arr{color:var(--muted);font-family:var(--f-mono);font-size:.85rem}
+.flow .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:560px}
+
+/* Simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.sim{grid-template-columns:1fr}}
+.monitor{background:var(--mon);color:var(--mon-ink);border-radius:12px;padding:14px;display:grid;gap:10px;font-family:var(--f-mono)}
+.mon-top{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mon-dim);gap:8px;flex-wrap:wrap}
+.mon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mv{background:var(--mon2);border-radius:8px;padding:8px 10px;display:grid}
+.mv small{font-size:.7rem;letter-spacing:.08em;color:var(--mon-dim)}
+.mv b{font-size:1.9rem;line-height:1.1;font-weight:600}
+.mv span{font-size:.72rem;color:var(--mon-dim)}
+.mon-field{font-family:var(--f-body);font-size:.9rem;background:var(--mon2);border-radius:8px;padding:8px 10px;color:var(--mon-ink)}
+.spark{width:100%;height:56px;display:block}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.act{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 9px;text-align:left;cursor:pointer;display:grid;gap:1px;font-size:.88rem;line-height:1.25}
+.act small{color:var(--muted);font-size:.76rem}
+.act:hover{border-color:var(--accent)}
+.act.on{background:var(--accent-soft);border-color:var(--accent)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.acthead{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;grid-column:1/-1;margin-top:4px}
+.labs{display:grid;gap:8px}
+.lab{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;display:grid;gap:4px;background:var(--surface)}
+.lab .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--f-mono);font-size:.84rem}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:280px;overflow:auto;font-size:.88rem;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:6px}
+.log li b{font-family:var(--f-mono);color:var(--muted);font-weight:600}
+.log li.ev span{font-weight:600}
+.fbk{display:grid;gap:6px}
+.fbk div{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:.95rem}
+
+.qz{display:grid;gap:14px}
+.score{font-family:var(--f-mono);font-size:1.1rem}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<style>
+.home{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted);text-decoration:none;margin-bottom:14px}
+.home:hover{color:var(--accent)}
+.topbar .home{margin:0;font-size:1.25rem;color:var(--ink);line-height:1}
+.cases2{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="topbar"><a class="home" href="./" aria-label="Till Anestesiskolan">⌂</a><button class="menubtn" id="menubtn" aria-label="Öppna innehåll">☰ Innehåll</button><b>Perioperativ vätskeskola</b></div>
+<div class="app">
+<aside class="side" id="side">
+  <a class="home" href="./">← Anestesiskolan</a>
+  <a class="brand" href="#start">
+    <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><rect x="5" y="4" width="24" height="28" rx="6" fill="none" stroke="var(--accent)" stroke-width="2.4"/><rect x="5" y="17" width="24" height="15" rx="0" fill="var(--accent)" opacity=".85"/><rect x="13" y="0.5" width="8" height="4" rx="1.5" fill="var(--accent)"/><path d="M17 32v6" stroke="var(--accent)" stroke-width="2.4"/></svg>
+    <span><b>Perioperativ vätskeskola</b><small>Från vätskerum till massiv blödning</small></span>
+  </a>
+  <div class="prog"><i id="progbar"></i></div>
+  <div class="progtxt" id="progtxt"></div>
+  <nav id="nav"></nav>
+</aside>
+
+<main><div class="wrap" id="content">
+
+<!-- ======================= START ======================= -->
+<section class="lesson" id="L-start">
+  <div class="hero">
+    <p class="eyebrow">Anestesi · vätska · blod · koagulation</p>
+    <h1>Perioperativ vätskeskola</h1>
+    <p>Ett interaktivt kursmaterial som bygger upp förståelsen steg för steg: från var vattnet finns i kroppen till hur du styr en massiv blödning med ROTEM. Varje lektion har reglage att dra i, figurer som räknar om sig och en kontrollfråga. Sist väntar en fallsimulator och ett slutprov.</p>
+    <div class="row"><a class="btn primary" href="#vatskerum" style="text-decoration:none">Börja med grunderna</a><a class="btn" href="#simulator" style="text-decoration:none">Hoppa till simulatorn</a></div>
+  </div>
+  <div class="levels" id="levelcards"></div>
+  <div class="callout warn"><b>Utbildningsmaterial.</b> Modellerna är förenklade för att visa principer. Doser och gränsvärden är vanliga riktvärden från internationella och svenska riktlinjer; följ alltid lokala PM och individuell bedömning.</div>
+</section>
+
+<!-- ======================= 1.1 VÄTSKERUM ======================= -->
+<section class="lesson" id="L-vatskerum" hidden>
+  <p class="eyebrow">Nivå 1 · Grunder</p>
+  <h1>Kroppens vätskerum</h1>
+  <p class="lead">Ungefär 60 % av en vuxen mans kroppsvikt är vatten. Vattnet ligger i tre rum som skiljs åt av två barriärer: cellmembranet och kapillärväggen.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="vr-w">Kroppsvikt <output id="vr-w-o"></output></label><input type="range" id="vr-w" min="3" max="150" value="70"></div>
+      <div class="ctrl"><label for="vr-typ">Patient</label>
+        <select id="vr-typ">
+          <option value="man">Vuxen man</option><option value="kvinna">Vuxen kvinna</option>
+          <option value="aldreman">Äldre man (&gt;65 år)</option><option value="aldrekvinna">Äldre kvinna (&gt;65 år)</option>
+          <option value="barn">Barn (1–12 år)</option><option value="spadbarn">Spädbarn</option><option value="nyfodd">Nyfödd</option>
+        </select></div>
+    </div>
+    <div class="fig" id="vr-fig"></div>
+    <div class="stats" id="vr-stats"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Tumregeln 60–40–20</h3><p>60 % av kroppsvikten är vatten. 40 % ligger intracellulärt (ICV) och 20 % extracellulärt (ECV). Av ECV är ungefär ¾ interstitiell vätska och ¼ plasma.</p></div>
+    <div class="note"><h3>Varför skillnader?</h3><p>Fett innehåller lite vatten. Därför har kvinnor, äldre och personer med fetma lägre andel vatten. Nyfödda har mest vatten och ett relativt stort ECV.</p></div>
+    <div class="note"><h3>Cellmembranet</h3><p>Vatten passerar fritt, men Na⁺/K⁺-pumpen håller natrium ute och kalium inne. Natrium bestämmer därför storleken på ECV, och vatten följer osmolaliteten.</p></div>
+    <div class="note"><h3>Kapillärväggen</h3><p>Släpper igenom vatten och elektrolyter men nästan inga proteiner. Plasmaproteiner (albumin) och glykokalyxen håller kvar vätska i blodbanan.</p></div>
+  </div>
+  <div class="callout">Infunderad vätska fördelar sig efter vilka barriärer den kan passera. Det är grunden för nästa lektion.</div>
+  <div class="check" data-r="Rätt. 70 × 0,6 = 42 L totalt kroppsvatten, varav 28 L ICV och 14 L ECV." data-w="Inte riktigt. Räkna 60 % av 70 kg.">
+    <p class="q">Hur mycket totalt kroppsvatten har en vuxen man som väger 70 kg?</p>
+    <div class="opts"><button>Ca 28 L</button><button data-ok>Ca 42 L</button><button>Ca 56 L</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.2 VÄTSKOR ======================= -->
+<section class="lesson" id="L-vatskor" hidden>
+  <p class="eyebrow">Nivå 1 · Grunder</p>
+  <h1>Infusionsvätskor och var de hamnar</h1>
+  <p class="lead">Välj en vätska och se hur den fördelar sig. Kristalloider sprids i hela ECV, glukos i allt kroppsvatten, och kolloider stannar till större del i blodbanan.</p>
+  <div class="card">
+    <div class="seg" id="vk-fluids" role="group" aria-label="Välj vätska"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="vk-v">Infunderad volym <output id="vk-v-o"></output></label><input type="range" id="vk-v" min="100" max="2000" step="50" value="1000"></div>
+      <div class="ctrl"><label>Tidpunkt</label><div class="seg" id="vk-time"><button data-t="early">Direkt efter infusion</button><button data-t="eq" class="on">Efter jämvikt (30–60 min)</button></div></div>
+    </div>
+    <div class="fig" id="vk-fig"></div>
+    <p id="vk-txt" class="prose"></p>
+  </div>
+  <h2>Sammansättning</h2>
+  <div class="tbl" id="vk-tbl"></div>
+  <div class="grid2">
+    <div class="note"><h3>Volymskinetik</h3><p>Fördelningen är inte statisk. Under anestesi och vid hypovolemi elimineras kristalloid långsammare och stannar längre i blodbanan (Robert Hahns volymskinetik). Hos friska vakna sprids den snabbt till interstitiet.</p></div>
+    <div class="note"><h3>Balanserad eller koksalt?</h3><p>NaCl 9 mg/ml innehåller 154 mmol/L klorid, vilket ger hyperkloremisk acidos vid stora volymer. Balanserade lösningar (Ringer-acetat, Plasmalyte) är förstahandsval för de flesta. Detaljer i nivå 4.</p></div>
+    <div class="note"><h3>Syntetiska kolloider</h3><p>Hydroxyetylstärkelse (HES) är indraget i EU sedan 2022 på grund av njurskada och ökad dödlighet hos kritiskt sjuka. Dextran används sällan.</p></div>
+    <div class="note"><h3>Glukos är vatten</h3><p>Glukosen metaboliseras och kvar blir fritt vatten. Glukos 5 % fungerar inte som volymersättning och kan ge hyponatremi.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Fritt vatten fördelas i hela kroppsvattnet; plasma är ungefär 1/12 av det." data-w="Inte riktigt. Glukosen metaboliseras och vattnet sprids i hela TBW, där plasma bara är ca 1/12.">
+    <p class="q">Hur mycket av 1000 ml glukos 5 % finns kvar intravasalt efter jämvikt?</p>
+    <div class="opts"><button>Ca 250 ml</button><button>Ca 500 ml</button><button data-ok>Ca 80–100 ml</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.3 UNDERHÅLL ======================= -->
+<section class="lesson" id="L-underhall" hidden>
+  <p class="eyebrow">Nivå 1 · Grunder</p>
+  <h1>Underhållsbehov</h1>
+  <p class="lead">Underhåll ersätter normala förluster via urin, hud, andning och avföring. Det är något annat än att ersätta ett deficit eller en blödning.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="uh-w">Kroppsvikt <output id="uh-w-o"></output></label><input type="range" id="uh-w" min="3" max="150" value="70"></div>
+    </div>
+    <div class="stats" id="uh-stats"></div>
+    <div class="fig" id="uh-fig"></div>
+    <p class="prose" id="uh-txt"></p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>4–2–1-regeln (ml/h)</h3><ul><li>4 ml/kg/h för de första 10 kg</li><li>2 ml/kg/h för nästa 10 kg</li><li>1 ml/kg/h för varje kg därutöver</li></ul><p>Härledd för barn av Holliday och Segar (1957). För vuxna överskattar den ofta behovet.</p></div>
+    <div class="note"><h3>Vuxna per dygn</h3><ul><li>Vatten 25–30 ml/kg</li><li>Natrium ca 1 mmol/kg</li><li>Kalium ca 1 mmol/kg</li><li>Glukos 50–100 g (motverkar svältketos)</li></ul></div>
+    <div class="note"><h3>Barn</h3><p>Hypotona underhållsvätskor har orsakat dödlig hyponatremi hos barn, eftersom ADH-insöndringen är hög perioperativt. Använd isotona lösningar med tillsats av glukos.</p></div>
+    <div class="note"><h3>Ökat behov</h3><p>Feber (ca +10 % per °C över 37), hyperventilation, värme, öppen buk och dränageförluster ökar behovet. Postoperativt ökar ADH och aldosteron, så njuren sparar vatten och natrium.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. 40 + 20 + 5 = 65 ml/h." data-w="Inte riktigt. 4 × 10 + 2 × 10 + 1 × 5.">
+    <p class="q">Vad blir underhållsbehovet enligt 4–2–1 för ett barn som väger 25 kg?</p>
+    <div class="opts"><button>50 ml/h</button><button data-ok>65 ml/h</button><button>100 ml/h</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 2.1 FASTA ======================= -->
+<section class="lesson" id="L-fasta" hidden>
+  <p class="eyebrow">Nivå 2 · Preoperativ bedömning</p>
+  <h1>Fasta och preoperativt deficit</h1>
+  <p class="lead">Förr räknade man fastetimmar gånger underhåll och ersatte det. I dag vet vi att friska patienter efter nattfasta har normal blodvolym. Det som spelar roll är de extra förlusterna.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="fa-w">Kroppsvikt <output id="fa-w-o"></output></label><input type="range" id="fa-w" min="10" max="150" value="75"></div>
+      <div class="ctrl"><label for="fa-h">Timmar sedan klar dryck <output id="fa-h-o"></output></label><input type="range" id="fa-h" min="1" max="20" value="10"></div>
+      <div class="ctrl"><label for="fa-t">Kroppstemperatur <output id="fa-t-o"></output></label><input type="range" id="fa-t" min="36.5" max="40" step="0.1" value="37"></div>
+      <div class="ctrl"><label for="fa-vom">Kräkning / ventrikelsond <output id="fa-vom-o"></output></label><input type="range" id="fa-vom" min="0" max="3000" step="100" value="0"></div>
+      <div class="ctrl"><label for="fa-il">Ileus, blödning, sekvestrering <output id="fa-il-o"></output></label><input type="range" id="fa-il" min="0" max="4000" step="100" value="0"></div>
+      <div class="ctrl"><label for="fa-bowel" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="fa-bowel"> Tarmrengöring kvällen före</label></div>
+    </div>
+    <div class="fig" id="fa-fig"></div>
+    <div class="prose" id="fa-txt"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Fasteregler (vuxna)</h3><ul><li>Klar dryck fram till 2 h före (många svenska enheter tillåter fri klar dryck tills patienten kallas)</li><li>Mat 6 h före</li><li>Barn: klar dryck till 1 h före</li><li>ERAS: kolhydratdryck 2 h före minskar insulinresistens och törst</li></ul></div>
+    <div class="note"><h3>Vem har ett verkligt deficit?</h3><ul><li>Tarmrengöring, kräkning, diarré, ileus</li><li>Feber och sepsis (vasodilatation och kapillärläckage)</li><li>Trauma och dold blödning, till exempel höftfraktur</li><li>Äldre som legat länge, nedsatt törst, diuretika</li></ul></div>
+  </div>
+  <div class="callout"><b>Tredje rummet</b> var en äldre idé om att vätska försvinner till ett oåtkomligt rum under kirurgi, och att man därför skulle ge 4–8 ml/kg/h extra. Begreppet har övergetts. Förlusterna är mindre än man trodde, och för mycket kristalloid ger ödem.</div>
+  <div class="check" data-r="Rätt. Den friska fastande patienten är normovolem. Ge underhåll vid behov, men inte deficitersättning enligt fastetimmar." data-w="Inte riktigt. Studier visar normal blodvolym efter nattfasta hos friska.">
+    <p class="q">En frisk 40-åring har druckit klar dryck till 2 h före elektiv operation. Ska fastedeficit ersättas rutinmässigt?</p>
+    <div class="opts"><button>Ja, 8 timmar × 4–2–1, halva under första timmen</button><button data-ok>Nej, patienten är i praktiken normovolem</button><button>Ja, med 1000 ml kolloid</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 2.2 STATUS ======================= -->
+<section class="lesson" id="L-status" hidden>
+  <p class="eyebrow">Nivå 2 · Preoperativ bedömning</p>
+  <h1>Klinisk bedömning av vätskestatus</h1>
+  <p class="lead">Inget enskilt fynd säger säkert om en patient är hypovolem. Bedömningen bygger på anamnes, flera kliniska tecken och hur de förändras över tid. Klicka på korten för att se vad varje tecken säger och var det brukar lura dig.</p>
+  <div class="signs" id="signs"></div>
+  <h2>Tre patienter</h2>
+  <p class="prose">Bedöm vätskestatus. Välj ett svar för att se resonemanget.</p>
+  <div id="cases" class="grid2"></div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 2.3 VÄTSKERESPONS ======================= -->
+<section class="lesson" id="L-respons" hidden>
+  <p class="eyebrow">Nivå 2 · Preoperativ bedömning</p>
+  <h1>Vätskerespons och Frank–Starling</h1>
+  <p class="lead">Vätska hjälper bara om hjärtat befinner sig på den branta delen av Frank–Starling-kurvan. Då ökar slagvolymen när förbelastningen ökar. På platån ger vätska mest stas och ödem.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="fs-p">Patientens förbelastning <output id="fs-p-o"></output></label><input type="range" id="fs-p" min="1" max="22" step="0.5" value="5"></div>
+      <div class="ctrl"><label>Hjärtfunktion</label><div class="seg" id="fs-heart"><button data-h="n" class="on">Normal</button><button data-h="s">Systolisk svikt</button></div></div>
+    </div>
+    <div class="row"><button class="btn primary" id="fs-bolus">Ge bolus 250 ml</button><button class="btn" id="fs-plr">Passiv benhöjning (test)</button><button class="btn ghost" id="fs-reset">Återställ</button></div>
+    <div class="fig" id="fs-fig"></div>
+    <div id="fs-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Vätskeresponsiv</h3><p>Slagvolymen (eller CO) ökar ≥ 10–15 % efter en bolus på 200–250 ml given på 5–10 min, eller efter passiv benhöjning (PLR). PLR flyttar ca 300 ml blod från benen och är reversibel.</p></div>
+    <div class="note"><h3>Responsiv betyder inte behov</h3><p>De flesta friska är vätskeresponsiva. Ge vätska när patienten <i>både</i> har tecken på hypoperfusion <i>och</i> är responsiv.</p></div>
+    <div class="note"><h3>CVP</h3><p>Ett statiskt tryck som påverkas av compliance, ventilation och klaffar. CVP förutsäger dåligt om patienten svarar på vätska. Trenden kan ändå ge information.</p></div>
+  </div>
+  <div class="card">
+    <h2>Fungerar pulstrycksvariation (PPV) hos din patient?</h2>
+    <p class="prose">PPV och SVV mäter hur slagvolymen varierar med andningen. De är bara pålitliga under vissa förutsättningar. Bocka i det som gäller.</p>
+    <div class="grid2" id="ppv-list"></div>
+    <div id="ppv-res" class="callout"></div>
+  </div>
+  <div class="check" data-r="Rätt. Dynamiska mått som PPV/SVV förutsäger vätskerespons bättre än statiska tryck." data-w="Inte riktigt. Statiska tryck som CVP förutsäger vätskerespons dåligt.">
+    <p class="q">Vilket mått förutsäger bäst vätskerespons hos en kontrollventilerad patient i sinusrytm med Vt 8 ml/kg?</p>
+    <div class="opts"><button>CVP</button><button data-ok>PPV eller SVV</button><button>Diures senaste timmen</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.1 BLODVOLYM ======================= -->
+<section class="lesson" id="L-blodvolym" hidden>
+  <p class="eyebrow">Nivå 3 · Blödning</p>
+  <h1>Blodvolym och tillåten blödning</h1>
+  <p class="lead">Om blödning ersätts med vätska så att volymen hålls normal, sjunker Hb exponentiellt. Det kallas isovolemisk hemodilution. Kurvan visar hur mycket blod patienten kan förlora innan ett valt Hb-mål nås.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="bv-typ">Patient</label><select id="bv-typ"><option value="70">Vuxen man (70 ml/kg)</option><option value="65">Vuxen kvinna (65 ml/kg)</option><option value="75">Barn 1–12 år (75 ml/kg)</option><option value="80">Spädbarn (80 ml/kg)</option><option value="85">Nyfödd (85 ml/kg)</option><option value="95">Prematur (95 ml/kg)</option></select></div>
+      <div class="ctrl"><label for="bv-w">Vikt <output id="bv-w-o"></output></label><input type="range" id="bv-w" min="1" max="180" value="75"></div>
+      <div class="ctrl"><label for="bv-h">Längd <output id="bv-h-o"></output></label><input type="range" id="bv-h" min="45" max="205" value="178"></div>
+      <div class="ctrl"><label for="bv-hb">Hb före op <output id="bv-hb-o"></output></label><input type="range" id="bv-hb" min="70" max="180" value="140"></div>
+      <div class="ctrl"><label for="bv-mal">Lägsta acceptabla Hb <output id="bv-mal-o"></output></label><input type="range" id="bv-mal" min="60" max="110" value="80"></div>
+    </div>
+    <div class="stats" id="bv-stats"></div>
+    <div class="fig" id="bv-fig"></div>
+    <p class="prose" id="bv-txt"></p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Formler</h3><p><span class="mono">EBV = vikt × ml/kg</span></p><p><span class="mono">Linjär: ABL = EBV × (Hb₀ − Hbₘ) / Hb₀</span></p><p><span class="mono">Logaritmisk: ABL = EBV × ln(Hb₀ / Hbₘ)</span></p><p>Den logaritmiska tar hänsyn till att blodet som förloras blir allt tunnare.</p></div>
+    <div class="note"><h3>Fetma</h3><p>Fettväv har låg blodvolym. Lemmens formel ger ml/kg = 70 / √(BMI/22). Appen använder den när BMI &gt; 25 för vuxna.</p></div>
+    <div class="note"><h3>Var Hb-målet går</h3><p>Restriktiv transfusion med mål 70 g/L är säker för de flesta. Vid kardiovaskulär sjukdom används ofta 80 g/L. Vid pågående blödning, ålder och dålig reserv kan högre nivå behövas.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. 70 × 65 = 4550 ml." data-w="Inte riktigt. Kvinnor har ca 65 ml/kg.">
+    <p class="q">Vad är den uppskattade blodvolymen hos en normalviktig kvinna på 70 kg?</p>
+    <div class="opts"><button>3500 ml</button><button data-ok>Ca 4550 ml</button><button>5600 ml</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.2 CHOCK ======================= -->
+<section class="lesson" id="L-chock" hidden>
+  <p class="eyebrow">Nivå 3 · Blödning</p>
+  <h1>Blödningsklasser och chockindex</h1>
+  <p class="lead">Kroppen kompenserar länge. Blodtrycket sjunker oftast först när 30 % av blodvolymen är borta. Dra i reglaget och se hur kliniken förändras.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="ch-p">Förlorad blodvolym <output id="ch-p-o"></output></label><input type="range" id="ch-p" min="0" max="50" value="10"></div>
+      <div class="ctrl"><label for="ch-w">Vikt <output id="ch-w-o"></output></label><input type="range" id="ch-w" min="40" max="130" value="70"></div>
+    </div>
+    <div style="display:grid;grid-template-columns:120px minmax(0,1fr);gap:16px;align-items:start">
+      <div id="ch-bag"></div>
+      <div style="display:grid;gap:10px;min-width:0">
+        <div class="stats" id="ch-stats"></div>
+        <div class="tbl"><table id="ch-tbl"></table></div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Chockindex</h2>
+    <p class="prose">Chockindex = puls / systoliskt blodtryck. Det fångar kompenserad blödning tidigare än blodtrycket ensamt.</p>
+    <div class="ctrls">
+      <div class="ctrl"><label for="si-hr">Puls <output id="si-hr-o"></output></label><input type="range" id="si-hr" min="40" max="180" value="105"></div>
+      <div class="ctrl"><label for="si-sbp">Systoliskt BT <output id="si-sbp-o"></output></label><input type="range" id="si-sbp" min="50" max="180" value="115"></div>
+    </div>
+    <div id="si-res" class="callout"></div>
+  </div>
+  <div class="callout warn"><b>Fallgropar.</b> Betablockerare och pacemaker hindrar takykardi. Unga vältränade kompenserar länge och dekompenserar plötsligt. Gravida kan förlora 30–35 % innan tecknen syns. Äldre tål dåligt även små förluster. Hb är normalt i början av en akut blödning, eftersom plasma och erytrocyter försvinner i samma proportion.</div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.3 TRANSFUSION ======================= -->
+<section class="lesson" id="L-transfusion" hidden>
+  <p class="eyebrow">Nivå 3 · Blödning</p>
+  <h1>Transfusion och massiv blödning</h1>
+  <p class="lead">Vid massiv blödning behandlar du flera mål samtidigt: volym, syrebärande förmåga, koagulation, kalcium, temperatur och pH. Fyll i provsvaren och se vilka mål som är uppfyllda och vilken dos som behövs.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="tr-w">Vikt <output id="tr-w-o"></output></label><input type="range" id="tr-w" min="40" max="140" value="80"></div>
+      <div class="ctrl"><label for="tr-hb">Hb <output id="tr-hb-o"></output></label><input type="range" id="tr-hb" min="30" max="150" value="68"></div>
+      <div class="ctrl"><label for="tr-fib">Fibrinogen <output id="tr-fib-o"></output></label><input type="range" id="tr-fib" min="0.3" max="4.5" step="0.1" value="1.2"></div>
+      <div class="ctrl"><label for="tr-plt">Trombocyter (TPK) <output id="tr-plt-o"></output></label><input type="range" id="tr-plt" min="10" max="400" step="5" value="85"></div>
+      <div class="ctrl"><label for="tr-inr">PK(INR) <output id="tr-inr-o"></output></label><input type="range" id="tr-inr" min="0.9" max="3.5" step="0.1" value="1.6"></div>
+      <div class="ctrl"><label for="tr-ca">Joniserat Ca²⁺ <output id="tr-ca-o"></output></label><input type="range" id="tr-ca" min="0.6" max="1.4" step="0.01" value="0.98"></div>
+      <div class="ctrl"><label for="tr-t">Temperatur <output id="tr-t-o"></output></label><input type="range" id="tr-t" min="32" max="38" step="0.1" value="35.4"></div>
+      <div class="ctrl"><label for="tr-ph">pH <output id="tr-ph-o"></output></label><input type="range" id="tr-ph" min="6.9" max="7.5" step="0.01" value="7.22"></div>
+      <div class="ctrl"><label for="tr-tbi" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="tr-tbi"> Samtidig skallskada</label></div>
+    </div>
+    <div class="tbl"><table id="tr-tbl"></table></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Massiv blödning: vad som görs</h3><ul><li>Larma och aktivera blödningsprotokoll tidigt</li><li>Tranexamsyra 1 g iv så snart som möjligt (inom 3 h vid trauma), därefter 1 g på 8 h</li><li>Ge blodprodukter i hög kvot: erytrocyter, plasma och trombocyter ungefär 1:1:1 (t.ex. 4 E + 4 E + 1 vuxendos)</li><li>Begränsa kristalloid</li><li>Kirurgisk eller radiologisk blödningskontroll</li></ul></div>
+    <div class="note"><h3>Dödlig diamant</h3><p>Hypotermi, acidos och koagulopati förstärker varandra. Hypokalcemi är den fjärde hörnet. Citrat i blodprodukter binder kalcium, och kalcium behövs både för koagulation och kontraktilitet.</p></div>
+    <div class="note"><h3>Permissiv hypotension</h3><p>Fram till blödningskontroll: sikta på systoliskt BT 80–90 mmHg (MAP 50–60). Högre tryck ökar blödningen. Gäller inte vid skallskada, där MAP ≥ 80 eftersträvas.</p></div>
+    <div class="note"><h3>Tumregler för effekt (70–80 kg)</h3><ul><li>1 E erytrocyter höjer Hb ca 10 g/L</li><li>1 vuxendos trombocyter höjer TPK 20–40 × 10⁹/L</li><li>1 g fibrinogen höjer ca 0,25 g/L</li><li>Plasma 15 ml/kg höjer faktornivåer ca 15–20 %</li></ul></div>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 4.1 KLORID ======================= -->
+<section class="lesson" id="L-kloridacidos" hidden>
+  <p class="eyebrow">Nivå 4 · Elektrolyter och syra–bas</p>
+  <h1>Klorid, SID och syra–bas</h1>
+  <p class="lead">Enligt Stewarts synsätt bestäms plasmans pH bland annat av skillnaden mellan starka katjoner och starka anjoner, strong ion difference (SID ≈ Na⁺ + K⁺ − Cl⁻). Normalt är SID ca 40 mEq/L. Vätska med lägre SID sänker plasmans SID och därmed bikarbonatet.</p>
+  <div class="card">
+    <div class="seg" id="cl-fluids"><button data-f="nacl" class="on">NaCl 9 mg/ml (SID 0)</button><button data-f="ringer">Ringer-acetat (SID ≈ 30)</button><button data-f="pl">Plasmalyte (SID ≈ 27)</button></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="cl-v">Infunderad volym <output id="cl-v-o"></output></label><input type="range" id="cl-v" min="0" max="6" step="0.25" value="3"></div>
+      <div class="ctrl"><label for="cl-w">Vikt <output id="cl-w-o"></output></label><input type="range" id="cl-w" min="20" max="120" value="70"></div>
+    </div>
+    <div class="stats" id="cl-stats"></div>
+    <div class="fig" id="cl-fig"></div>
+    <p class="prose" style="font-size:.9rem;color:var(--muted)">Modell: vätskan blandas i ECV (20 % av vikten), pCO₂ hålls 5,3 kPa, svaga syror (albumin, fosfat) späds ut. För Ringer-acetat och Plasmalyte används effektiv SID efter att acetat metaboliserats (glukonat metaboliseras dåligt).</p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Varför spelar det roll?</h3><p>Hyperkloremisk acidos är förknippad med njurpåverkan, illamående och förvirrande blodgaser (man misstar det för laktatacidos). Stora studier (SMART, BaSICS, PLUS) har visat liten eller ingen skillnad i dödlighet, men balanserad vätska är rimligt förstahandsval.</p></div>
+    <div class="note"><h3>När NaCl är rätt</h3><ul><li>Hypokloremisk alkalos (kräkningar, ventrikelsond)</li><li>Hyponatremi</li><li>Skallskada och risk för hjärnödem, eftersom Ringer-acetat är lätt hypoton</li></ul></div>
+  </div>
+  <div class="check" data-r="Rätt. SID sjunker, bikarbonatet sjunker och anjongapet är normalt." data-w="Inte riktigt. Kloridöverskottet sänker SID och ger en metabol acidos med normalt anjongap.">
+    <p class="q">Vad ger 5 liter NaCl 9 mg/ml typiskt?</p>
+    <div class="opts"><button>Metabol alkalos</button><button data-ok>Hyperkloremisk metabol acidos med normalt anjongap</button><button>Laktatacidos</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 4.2 NATRIUM ======================= -->
+<section class="lesson" id="L-natrium" hidden>
+  <p class="eyebrow">Nivå 4 · Elektrolyter och syra–bas</p>
+  <h1>Natrium och vatten</h1>
+  <p class="lead">Natriumrubbningar är i grunden rubbningar i vattenbalansen. Adrogué–Madias formel uppskattar hur mycket 1 liter av en given lösning ändrar plasmanatrium.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="na-s">Plasma-Na <output id="na-s-o"></output></label><input type="range" id="na-s" min="105" max="170" value="118"></div>
+      <div class="ctrl"><label for="na-w">Vikt <output id="na-w-o"></output></label><input type="range" id="na-w" min="10" max="130" value="65"></div>
+      <div class="ctrl"><label for="na-typ">Patient</label><select id="na-typ"><option value="0.6">Vuxen man / barn (0,6)</option><option value="0.5" selected>Vuxen kvinna / äldre man (0,5)</option><option value="0.45">Äldre kvinna (0,45)</option></select></div>
+      <div class="ctrl"><label for="na-inf">Infusionslösning</label><select id="na-inf"><option value="513">NaCl 3 % (Na 513)</option><option value="154">NaCl 9 mg/ml (Na 154)</option><option value="134">Ringer-acetat (Na 130 + K 4)</option><option value="77">NaCl 4,5 mg/ml (Na 77)</option><option value="0">Glukos 5 % (Na 0)</option></select></div>
+    </div>
+    <div class="fig" id="na-fig"></div>
+    <div class="stats" id="na-stats"></div>
+    <div id="na-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Formeln</h3><p class="mono">ΔNa per liter = (Na<sub>inf</sub> + K<sub>inf</sub> − Na<sub>s</sub>) / (TBW + 1)</p><p>TBW = vikt × andel vatten. Formeln är en uppskattning: kontrollera natrium var 2–4 h, eftersom diures och ADH-förändringar ändrar förloppet.</p></div>
+    <div class="note"><h3>Perioperativa orsaker till hyponatremi</h3><ul><li>Hypotona vätskor (glukos) och hög ADH postoperativt</li><li>TUR-syndrom: absorption av spolvätska (glycin/sorbitol) vid TURP eller hysteroskopi</li><li>SIADH vid smärta, illamående, opioider, lungsjukdom</li><li>Tiaziddiuretika</li></ul></div>
+    <div class="note"><h3>Korrigera inte för fort</h3><p>Vid kronisk hyponatremi (&gt; 48 h): höj högst 8–10 mmol/L per 24 h (6–8 vid hög risk: alkohol, malnutrition, hypokalemi, leversjukdom). För snabb korrektion ger osmotiskt demyeliniseringssyndrom.</p></div>
+    <div class="note"><h3>Svåra symtom</h3><p>Kramper, koma, kräkningar: NaCl 3 % 150 ml iv på 20 min, upprepas 2–3 gånger tills symtomen lättar eller Na stigit 5 mmol/L.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Max 8–10 mmol/L per 24 h, lägre vid hög risk." data-w="Inte riktigt. För snabb korrektion ger osmotiskt demyeliniseringssyndrom.">
+    <p class="q">En patient har kronisk hyponatremi med Na 118 utan svåra symtom. Hur snabbt får natrium höjas?</p>
+    <div class="opts"><button>Till 135 inom 6 timmar</button><button data-ok>Högst 8–10 mmol/L per 24 h</button><button>20 mmol/L per 24 h</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 4.3 KALIUM ======================= -->
+<section class="lesson" id="L-kalium" hidden>
+  <p class="eyebrow">Nivå 4 · Elektrolyter och syra–bas</p>
+  <h1>Kalium, kalcium och magnesium</h1>
+  <p class="lead">Kalium styr hjärtats vilomembranpotential. Dra i reglaget och se hur EKG förändras.</p>
+  <div class="card">
+    <div class="ctrls"><div class="ctrl"><label for="k-v">P-kalium <output id="k-v-o"></output></label><input type="range" id="k-v" min="1.8" max="8.6" step="0.1" value="4.0"></div></div>
+    <div class="fig" id="k-fig" style="background:var(--mon);border-radius:10px"></div>
+    <div id="k-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Hyperkalemi perioperativt</h3><ul><li>Succinylkolin höjer K ca 0,5 mmol/L, och mycket mer vid brännskada, immobilisering, denervering eller myopati</li><li>Snabb transfusion av äldre erytrocyter</li><li>Njursvikt, acidos, rabdomyolys, reperfusion</li></ul></div>
+    <div class="note"><h3>Akut behandling</h3><ol><li>Kalcium iv: stabiliserar membranet inom minuter</li><li>Insulin 10 E med glukos</li><li>β₂-agonist (salbutamol)</li><li>Bikarbonat vid acidos</li><li>Eliminera: diuretika, dialys</li></ol></div>
+    <div class="note"><h3>Hypokalemi</h3><p>Arytmier (särskilt med digoxin), muskelsvaghet och förlängd neuromuskulär blockad. Hyperventilation och insulin sänker K akut. Elektiv kirurgi brukar skjutas upp vid K &lt; 3,0.</p></div>
+    <div class="note"><h3>Kalcium</h3><p>Joniserat Ca²⁺ &gt; 1,1 mmol/L är målet vid blödning. Citrat i plasma och erytrocyter binder kalcium, särskilt vid leversvikt och snabb transfusion. Lågt Ca²⁺ ger hypotension och sämre koagulation.</p></div>
+    <div class="note"><h3>Magnesium</h3><p>Lågt Mg ger arytmier (torsade de pointes) och gör hypokalemi svårbehandlad. Mg förstärker neuromuskulär blockad. Ges vid förmaksflimmer, torsade och preeklampsi.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Kalcium stabiliserar membranet först, därefter sänks K med insulin–glukos." data-w="Inte riktigt. Vid EKG-påverkan ges kalcium först för att skydda hjärtat.">
+    <p class="q">K 7,2 mmol/L, spetsiga T-vågor och breddökat QRS. Vad ger du först?</p>
+    <div class="opts"><button data-ok>Kalcium iv</button><button>Furosemid</button><button>Natriumpolystyrensulfonat per os</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 5.1 KOAGULATION ======================= -->
+<section class="lesson" id="L-koagulation" hidden>
+  <p class="eyebrow">Nivå 5 · Koagulation</p>
+  <h1>Koagulationens grunder och prover</h1>
+  <p class="lead">Den cellbaserade modellen beskriver koagulationen i tre faser som sker på cellytor. Den förklarar varför både trombocyter, fibrinogen och koagulationsfaktorer behövs.</p>
+  <div class="card">
+    <div class="seg" id="cb-ph"><button data-i="0" class="on">1. Initiering</button><button data-i="1">2. Amplifiering</button><button data-i="2">3. Propagering</button><button data-i="3">4. Fibrinolys</button></div>
+    <div class="fig" id="cb-fig"></div>
+    <p class="prose" id="cb-txt"></p>
+  </div>
+  <div class="card">
+    <h2>Vilka prover påverkas?</h2>
+    <p class="prose">Välj ett läkemedel eller tillstånd och se vilka standardprover som påverkas.</p>
+    <div class="seg" id="lab-sc"></div>
+    <div class="tbl"><table id="lab-tbl"></table></div>
+    <p class="prose" id="lab-txt"></p>
+  </div>
+  <h2>Antikoagulantia inför operation</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>Läkemedel</th><th>Uppehåll före kirurgi (vanliga riktvärden)</th><th>Akut reversering</th></tr></thead>
+    <tbody>
+      <tr><td>Warfarin</td><td>5 dagar, mål PK(INR) &lt; 1,5. Bryggning endast vid hög tromboembolirisk</td><td>Protrombinkomplexkoncentrat (PCC) + vitamin K 10 mg iv</td></tr>
+      <tr><td>Apixaban, rivaroxaban, edoxaban</td><td>24 h vid låg blödningsrisk, 48 h vid hög (längre vid nedsatt njurfunktion)</td><td>Andexanet alfa eller PCC 25–50 E/kg</td></tr>
+      <tr><td>Dabigatran</td><td>48–96 h beroende på kreatininclearance</td><td>Idarucizumab 5 g iv</td></tr>
+      <tr><td>Lågmolekylärt heparin</td><td>Profylaxdos 12 h, behandlingsdos 24 h (även före neuraxial blockad)</td><td>Protamin, delvis effekt</td></tr>
+      <tr><td>Ofraktionerat heparin</td><td>4–6 h</td><td>Protamin 1 mg per 100 E heparin</td></tr>
+      <tr><td>ASA</td><td>Fortsätts oftast, utom vid t.ex. neurokirurgi</td><td>Trombocyttransfusion</td></tr>
+      <tr><td>Klopidogrel / tikagrelor / prasugrel</td><td>5 / 3–5 / 7 dagar. Diskutera med kardiolog vid nyligen insatt stent</td><td>Trombocyter (dålig effekt mot tikagrelor)</td></tr>
+    </tbody></table></div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 5.2 ROTEM ======================= -->
+<section class="lesson" id="L-rotem" hidden>
+  <p class="eyebrow">Nivå 5 · Koagulation</p>
+  <h1>ROTEM-tolkning</h1>
+  <p class="lead">Viskoelastiska tester visar hela koageldynamiken på 10–15 minuter. Standardprover tar 45–60 minuter. Välj ett scenario eller justera värdena och läs av tolkningen.</p>
+  <div class="card">
+    <div class="seg" id="ro-sc"></div>
+    <div class="fig" id="ro-fig"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="ro-ct">EXTEM CT <output id="ro-ct-o"></output></label><input type="range" id="ro-ct" min="35" max="200" value="60"></div>
+      <div class="ctrl"><label for="ro-a10">EXTEM A10 <output id="ro-a10-o"></output></label><input type="range" id="ro-a10" min="10" max="70" value="52"></div>
+      <div class="ctrl"><label for="ro-fa10">FIBTEM A10 <output id="ro-fa10-o"></output></label><input type="range" id="ro-fa10" min="1" max="30" value="14"></div>
+      <div class="ctrl"><label for="ro-ml">Maximal lys (ML) <output id="ro-ml-o"></output></label><input type="range" id="ro-ml" min="0" max="100" value="5"></div>
+      <div class="ctrl"><label for="ro-ict">INTEM CT <output id="ro-ict-o"></output></label><input type="range" id="ro-ict" min="100" max="600" step="5" value="180"></div>
+      <div class="ctrl"><label for="ro-hct">HEPTEM CT <output id="ro-hct-o"></output></label><input type="range" id="ro-hct" min="100" max="600" step="5" value="175"></div>
+    </div>
+    <div id="ro-res"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Begrepp</h3><ul><li><b>CT</b> (clotting time): tid till koagelstart, speglar koagulationsfaktorer</li><li><b>A10</b>: koagelstyrka efter 10 min</li><li><b>MCF</b>: maximal koagelstyrka</li><li><b>ML</b>: hur mycket koaglet löses upp (fibrinolys)</li></ul></div>
+    <div class="note"><h3>Kanaler</h3><ul><li><b>EXTEM</b>: extrinsiska vägen (vävnadsfaktor)</li><li><b>INTEM</b>: intrinsiska vägen, känslig för heparin</li><li><b>FIBTEM</b>: trombocyter blockeras, visar fibrinogenets bidrag</li><li><b>HEPTEM</b>: INTEM + heparinas, avslöjar heparineffekt</li></ul></div>
+  </div>
+  <div class="check" data-r="Rätt. Lågt FIBTEM med normal CT pekar på fibrinogenbrist." data-w="Inte riktigt. FIBTEM speglar fibrinogen. Låg FIBTEM A10 med normal CT betyder fibrinogenbrist.">
+    <p class="q">Blödande patient: EXTEM CT 65 s, EXTEM A10 33 mm, FIBTEM A10 4 mm, ML 3 %. Vad ger du?</p>
+    <div class="opts"><button>Plasma 15 ml/kg</button><button data-ok>Fibrinogenkoncentrat</button><button>Protamin</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 6.1 STRATEGI ======================= -->
+<section class="lesson" id="L-strategi" hidden>
+  <p class="eyebrow">Nivå 6 · Integrerat</p>
+  <h1>Intraoperativ vätskestrategi</h1>
+  <p class="lead">Både för lite och för mycket vätska skadar. Komplikationsrisken följer en U-formad kurva. Målet är att hålla patienten nära normovolemi och undvika onödig vätskeöverbelastning.</p>
+  <div class="card">
+    <div class="ctrls"><div class="ctrl"><label for="u-x">Given vätska (illustrativ skala) <output id="u-x-o"></output></label><input type="range" id="u-x" min="0" max="100" value="50"></div></div>
+    <div class="fig" id="u-fig"></div>
+    <div id="u-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Restriktiv eller liberal?</h3><p>RELIEF-studien (2018, 3000 patienter, stor bukkirurgi) jämförde restriktiv (median 3,7 L första dygnet) med måttligt liberal (6,1 L). Överlevnad utan funktionsnedsättning var lika, men den restriktiva gruppen fick mer akut njurskada. Rekommendationen är i dag måttligt liberal med nollbalans, ungefär 1–2 kg viktuppgång som mest.</p></div>
+    <div class="note"><h3>Målstyrd vätsketerapi (GDT)</h3><p>Slagvolymen mäts (t.ex. esofagusdoppler, pulskonturanalys) och vätska ges i bolusar bara så länge SV ökar. Mest nytta hos högriskpatienter vid stor kirurgi utan ERAS.</p></div>
+  </div>
+  <div class="card">
+    <h2>GDT-algoritm</h2>
+    <div class="flow">
+      <div class="box">Tecken på hypoperfusion eller låg SV?</div><div class="arr">↓ ja</div>
+      <div class="box">Ge 200–250 ml balanserad kristalloid på 5 min</div><div class="arr">↓</div>
+      <div class="box q">Ökade SV ≥ 10 %?</div>
+      <div class="split"><div class="flow"><div class="arr">ja ↓</div><div class="box">Vätskeresponsiv. Upprepa bolus och mät igen.</div></div><div class="flow"><div class="arr">nej ↓</div><div class="box">Sluta ge vätska. Om hypotension: vasopressor (noradrenalin) eller inotropi.</div></div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Glykokalyxen och den reviderade Starling-principen</h2>
+    <div class="fig" id="gx-fig"></div>
+    <div class="prose">
+      <p>Kärlväggens insida täcks av glykokalyx, ett gelaktigt lager av proteoglykaner. Den onkotiska gradienten som håller kvar vätska verkar över glykokalyxen, inte mellan plasma och hela interstitiet. Därför sker nästan ingen återabsorption i kapillärerna. Vätska som läcker ut återvänder via lymfan.</p>
+      <p class="mono" style="font-size:.9rem">Jv = Kf [(Pc − Pi) − σ(πc − πg)]</p>
+      <p>Glykokalyxen skadas av hypervolemi (ANP-frisättning), kirurgiskt trauma, sepsis och hyperglykemi. En skadad glykokalyx läcker mer, och mer vätska ger då ännu mer ödem.</p>
+    </div>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 6.2 SIMULATOR ======================= -->
+<section class="lesson" id="L-simulator" hidden>
+  <p class="eyebrow">Nivå 6 · Integrerat</p>
+  <h1>Fallsimulator: blödande buktrauma</h1>
+  <p class="lead">35-årig man, 80 kg, trubbigt buktrauma med misstänkt mjältruptur. Han har fått 1000 ml Ringer-acetat prehospitalt och förs direkt till laparotomi. Ge behandling, ta prover och kör simuleringen fem minuter åt gången. Kirurgen räknar med blödningskontroll efter ungefär 30 minuter.</p>
+  <div class="callout warn">Förenklad modell för att visa principer: utspädning, citrat, hypotermi, fibrinolys och permissiv hypotension. Siffrorna är inte exakta.</div>
+  <div class="callout">Fler fall, bland annat skallskada, postpartumblödning och warfarinblödning, finns i <a href="fall.html">Fallsimulatorn</a>.</div>
+  <div class="sim">
+    <div style="display:grid;gap:12px;min-width:0">
+      <div class="monitor" id="sim-mon"></div>
+      <div class="labs" id="sim-labs"></div>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start;min-width:0">
+      <div class="acts" id="sim-acts"></div>
+      <div class="row"><button class="btn primary" id="sim-step">Kör 5 minuter ▸</button><button class="btn ghost" id="sim-reset">Börja om</button></div>
+      <ol class="log" id="sim-log"></ol>
+    </div>
+  </div>
+  <div class="card" id="sim-sum" hidden></div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 6.3 QUIZ ======================= -->
+<section class="lesson" id="L-quiz" hidden>
+  <p class="eyebrow">Nivå 6 · Integrerat</p>
+  <h1>Slutprov</h1>
+  <p class="lead">Fjorton frågor från alla nivåer. Varje svar ger en förklaring direkt.</p>
+  <div class="score" id="qz-score"></div>
+  <div class="qz" id="qz"></div>
+  <div class="row"><button class="btn" id="qz-reset">Gör om provet</button></div>
+  <div class="lesson-foot"></div>
+</section>
+
+</div></main>
+</div>
+
+<script>
+/* ============ Hjälpfunktioner ============ */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const byId=id=>document.getElementById(id);
+const v=id=>parseFloat(byId(id).value);
+const fmt=(n,d=0)=>Number(n).toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lerp=(a,b,t)=>a+(b-a)*clamp(t,0,1);
+function out(id,t){const o=byId(id+'-o');if(o)o.textContent=t;}
+function bind(ids,fn){ids.forEach(i=>{const e=byId(i);e.addEventListener('input',fn);e.addEventListener('change',fn);});fn();}
+function seg(id,fn){const c=byId(id);c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!c.contains(b))return;c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b);});}
+function frame(o){
+  const W=o.W,H=o.H,m=o.m;
+  const sx=x=>m.l+(x-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r);
+  const sy=y=>H-m.b-(y-o.y[0])/(o.y[1]-o.y[0])*(H-m.t-m.b);
+  let s='';
+  (o.yt||[]).forEach(t=>{s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${sy(t)}" y2="${sy(t)}"/><text class="tick" x="${m.l-6}" y="${sy(t)+4}" text-anchor="end">${(o.yf||String)(t)}</text>`;});
+  (o.xt||[]).forEach(t=>{s+=`<line class="grid" x1="${sx(t)}" x2="${sx(t)}" y1="${H-m.b}" y2="${H-m.b+4}"/><text class="tick" x="${sx(t)}" y="${H-m.b+17}" text-anchor="middle">${(o.xf||String)(t)}</text>`;});
+  s+=`<line class="axis" x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}"/><line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}"/>`;
+  if(o.xl)s+=`<text class="axlab" x="${(m.l+W-m.r)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text>`;
+  if(o.yl)s+=`<text class="axlab" transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  return {sx,sy,s};
+}
+const path=(pts,sx,sy)=>pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
+const svg=(W,H,inner,label)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label||''}">${inner}</svg>`;
+
+/* ============ Kursstruktur & navigering ============ */
+const LEVELS=['Grunder','Preoperativ bedömning','Blödning','Elektrolyter och syra–bas','Koagulation','Integrerat'];
+const LESSONS=[
+ {id:'vatskerum',l:1,t:'Kroppens vätskerum'},{id:'vatskor',l:1,t:'Infusionsvätskor'},{id:'underhall',l:1,t:'Underhållsbehov'},
+ {id:'fasta',l:2,t:'Fasta och deficit'},{id:'status',l:2,t:'Klinisk vätskestatus'},{id:'respons',l:2,t:'Vätskerespons'},
+ {id:'blodvolym',l:3,t:'Blodvolym och tillåten blödning'},{id:'chock',l:3,t:'Blödningsklasser'},{id:'transfusion',l:3,t:'Transfusion och massiv blödning'},
+ {id:'kloridacidos',l:4,t:'Klorid och syra–bas'},{id:'natrium',l:4,t:'Natrium och vatten'},{id:'kalium',l:4,t:'Kalium, kalcium, magnesium'},
+ {id:'koagulation',l:5,t:'Koagulation och prover'},{id:'rotem',l:5,t:'ROTEM-tolkning'},
+ {id:'strategi',l:6,t:'Vätskestrategi'},{id:'simulator',l:6,t:'Fallsimulator'},{id:'quiz',l:6,t:'Slutprov'}
+];
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem('vs-done')||'[]'));}catch(e){}
+function saveDone(){try{localStorage.setItem('vs-done',JSON.stringify([...done]));}catch(e){}}
+
+function buildNav(){
+  let h='';
+  LEVELS.forEach((name,i)=>{
+    h+=`<div class="lvl"><div class="lvl-h"><span>${i+1}</span>${name}</div>`;
+    LESSONS.filter(x=>x.l===i+1).forEach(x=>{h+=`<a class="navlink${done.has(x.id)?' done':''}" data-id="${x.id}" href="#${x.id}">${x.t}</a>`;});
+    h+='</div>';
+  });
+  byId('nav').innerHTML=h;
+  let c='';
+  LEVELS.forEach((name,i)=>{
+    const ls=LESSONS.filter(x=>x.l===i+1);
+    c+=`<div class="lvlcard"><div class="ladder">${[1,2,3,4,5,6].map(k=>`<i class="${k<=i+1?'f':''}" style="height:${k*16}%"></i>`).join('')}</div><span class="n">NIVÅ ${i+1}</span><h3>${name}</h3><ul>${ls.map(x=>`<li><a href="#${x.id}" class="${done.has(x.id)?'done':''}">${x.t}</a></li>`).join('')}</ul></div>`;
+  });
+  byId('levelcards').innerHTML=c;
+  const pct=Math.round(done.size/LESSONS.length*100);
+  byId('progbar').style.width=pct+'%';
+  byId('progtxt').textContent=`${done.size} av ${LESSONS.length} lektioner klara`;
+  $$('.navlink').forEach(a=>a.classList.toggle('on',a.dataset.id===current));
+}
+function buildFoots(){
+  LESSONS.forEach((x,i)=>{
+    const f=document.querySelector(`#L-${x.id} .lesson-foot`);if(!f)return;
+    const prev=LESSONS[i-1],next=LESSONS[i+1];
+    f.innerHTML=`<div class="row">${prev?`<a class="btn ghost" style="text-decoration:none" href="#${prev.id}">◂ ${prev.t}</a>`:''}</div>
+    <div class="row"><button class="btn mark" data-id="${x.id}"></button>${next?`<a class="btn primary" style="text-decoration:none" href="#${next.id}">${next.t} ▸</a>`:''}</div>`;
+  });
+  updMarks();
+  document.addEventListener('click',e=>{const b=e.target.closest('.mark');if(!b)return;const id=b.dataset.id;done.has(id)?done.delete(id):done.add(id);saveDone();updMarks();buildNav();});
+}
+function updMarks(){$$('.mark').forEach(b=>{const d=done.has(b.dataset.id);b.textContent=d?'✓ Klar':'Markera som klar';b.classList.toggle('on',d);});}
+let current='start';
+function route(){
+  let id=(location.hash||'').replace('#','');
+  if(!LESSONS.find(x=>x.id===id))id='start';
+  current=id;
+  $$('#content > .lesson').forEach(s=>s.hidden=(s.id!=='L-'+id));
+  document.body.classList.remove('nav-open');
+  buildNav();
+  window.scrollTo(0,0);
+  if(id==='simulator')simRender();
+}
+byId('menubtn').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+byId('scrim').addEventListener('click',()=>document.body.classList.remove('nav-open'));
+
+/* Kontrollfrågor */
+$$('.check').forEach(c=>{
+  const fb=c.querySelector('.fb');
+  c.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{
+    c.querySelectorAll('.opts button').forEach(x=>x.classList.remove('right','wrong'));
+    const ok=b.hasAttribute('data-ok');
+    b.classList.add(ok?'right':'wrong');
+    fb.textContent=ok?c.dataset.r:c.dataset.w;fb.className='fb '+(ok?'good':'bad');
+  }));
+});
+
+/* ============ 1.1 Vätskerum ============ */
+(function(){
+  const T={man:{t:.6,e:1/3,b:70},kvinna:{t:.5,e:1/3,b:65},aldreman:{t:.5,e:1/3,b:70},aldrekvinna:{t:.45,e:1/3,b:65},barn:{t:.62,e:1/3,b:75},spadbarn:{t:.7,e:.4,b:80},nyfodd:{t:.78,e:.55,b:85}};
+  bind(['vr-w','vr-typ'],()=>{
+    const w=v('vr-w'),p=T[byId('vr-typ').value];
+    out('vr-w',fmt(w)+' kg');
+    const tbw=w*p.t,ecv=tbw*p.e,icv=tbw-ecv,pl=ecv/4,isf=ecv*.75,dry=w-tbw,bl=w*p.b/1000;
+    const W=660,H=150,x0=10,BW=W-20,y=48,h=46;let x=x0,s='';
+    const segs=[['ICV',icv,'var(--icv)'],['Interstitium',isf,'var(--isf)'],['Plasma',pl,'var(--plasma)'],['Övrigt (fett, protein, mineraler)',dry,'var(--surface2)']];
+    const bounds=[];
+    segs.forEach(([n,val,c],i)=>{const ww=val/w*BW;s+=`<rect x="${x}" y="${y}" width="${Math.max(ww,0.5)}" height="${h}" fill="${c}" ${i===3?'stroke="var(--line)"':''}/>`;
+      if(ww>70&&i<3)s+=`<text x="${x+ww/2}" y="${y+h/2+5}" text-anchor="middle" style="fill:#fff;font:600 13px var(--f-mono)">${fmt(val,1)} L</text>`;
+      if(i===3&&ww>200)s+=`<text x="${x+ww/2}" y="${y+h/2+5}" text-anchor="middle" class="lbls">${n}</text>`;
+      x+=ww;bounds.push(x);});
+    s+=`<line x1="${bounds[0]}" x2="${bounds[0]}" y1="${y-16}" y2="${y+h}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${bounds[0]}" y="${y-20}" text-anchor="middle" class="lbl">cellmembran</text>`;
+    s+=`<line x1="${bounds[1]}" x2="${bounds[1]}" y1="${y}" y2="${y+h+16}" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><text x="${bounds[1]}" y="${y+h+30}" text-anchor="middle" class="lbl">kapillärvägg</text>`;
+    s+=`<text x="${x0}" y="14" class="lbls">Kroppsvikt ${fmt(w)} kg, varav vatten ${fmt(tbw,1)} L (${Math.round(p.t*100)} %)</text>`;
+    byId('vr-fig').innerHTML=svg(W,H,s,'Fördelning av kroppsvatten');
+    byId('vr-stats').innerHTML=[
+      ['Totalt kroppsvatten',tbw,'var(--ink)',Math.round(p.t*100)+' % av vikten'],
+      ['Intracellulärt (ICV)',icv,'var(--icv)',Math.round((1-p.e)*100)+' % av vattnet'],
+      ['Interstitiellt',isf,'var(--isf)','¾ av ECV'],
+      ['Plasma',pl,'var(--plasma)','¼ av ECV'],
+      ['Blodvolym',bl,'var(--blood)',p.b+' ml/kg (plasma + blodkroppar)']
+    ].map(([n,val,c,i])=>`<div class="stat"><small><span class="sw" style="background:${c}"></span>${n}</small><b>${fmt(val,1)} L</b><i>${i}</i></div>`).join('');
+  });
+})();
+
+/* ============ 1.2 Vätskor ============ */
+const FLUIDS={
+ ringer:{n:'Ringer-acetat',na:130,k:4,ca:2,mg:1,cl:110,buf:'Acetat 30',osm:'270',early:[.5,.5,0],eq:[.25,.75,0],kind:'Balanserad kristalloid'},
+ nacl:{n:'NaCl 9 mg/ml',na:154,k:0,ca:0,mg:0,cl:154,buf:'–',osm:'308',early:[.5,.5,0],eq:[.25,.75,0],kind:'Kristalloid'},
+ pl:{n:'Plasmalyte',na:140,k:5,ca:0,mg:1.5,cl:98,buf:'Acetat 27, glukonat 23',osm:'295',early:[.5,.5,0],eq:[.25,.75,0],kind:'Balanserad kristalloid'},
+ glu:{n:'Glukos 50 mg/ml',na:0,k:0,ca:0,mg:0,cl:0,buf:'–',osm:'278 (blir fritt vatten)',early:[.15,.4,.45],eq:[1/12,.25,2/3],kind:'Fritt vatten'},
+ a5:{n:'Albumin 50 mg/ml',na:'~140',k:'<2',ca:0,mg:0,cl:'~130',buf:'–',osm:'~300',early:[.9,.1,0],eq:[.8,.2,0],kind:'Iso-onkotisk kolloid'},
+ a20:{n:'Albumin 200 mg/ml',na:'~140',k:'<2',ca:0,mg:0,cl:'~130',buf:'–',osm:'~300',early:[2.5,-1.5,0],eq:[4,-3,0],kind:'Hyperonkotisk kolloid'}
+};
+(function(){
+  let sel='ringer',tm='eq';
+  byId('vk-fluids').innerHTML=Object.entries(FLUIDS).map(([k,f])=>`<button data-f="${k}" class="${k===sel?'on':''}">${f.n}</button>`).join('');
+  seg('vk-fluids',b=>{sel=b.dataset.f;const r=byId('vk-v');if(sel==='a20'){r.max=400;if(+r.value>400)r.value=100;}else{r.max=2000;}upd();});
+  seg('vk-time',b=>{tm=b.dataset.t;upd();});
+  function upd(){
+    const V=v('vk-v'),f=FLUIDS[sel],d=f[tm].map(x=>x*V);out('vk-v',fmt(V)+' ml');
+    const W=600,H=290,m={l:58,r:20,t:24,b:44};
+    const mx=Math.max(...d.map(Math.abs),V*.3);const lo=Math.min(0,...d)<0?-mx:0;
+    const nice=x=>{const p=Math.pow(10,Math.floor(Math.log10(x)));return Math.ceil(x/p)*p;};
+    const top=nice(mx*1.08);const bot=lo<0?-top:0;
+    const step=top/(lo<0?2:4);const yt=[];for(let t=bot;t<=top+1e-6;t+=step)yt.push(Math.round(t));
+    const F=frame({W,H,m,x:[0,3],y:[bot,top],yt,yf:t=>fmt(t),yl:'ml'});
+    let s=F.s;const cols=['var(--plasma)','var(--isf)','var(--icv)'],names=['Plasma','Interstitium','Intracellulärt'];
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${F.sy(0)}" y2="${F.sy(0)}" stroke="var(--ink)" stroke-width="1.2"/>`;
+    d.forEach((val,i)=>{const cx=F.sx(i+.5),bw=90,y0=F.sy(0),y1=F.sy(val);
+      s+=`<rect x="${cx-bw/2}" y="${Math.min(y0,y1)}" width="${bw}" height="${Math.max(1,Math.abs(y1-y0))}" fill="${cols[i]}" rx="3"/>`;
+      s+=`<text x="${cx}" y="${val>=0?y1-7:y1+16}" text-anchor="middle" class="lblm">${val>=0?'+':''}${fmt(val)} ml</text>`;
+      s+=`<text x="${cx}" y="${H-m.b+18}" text-anchor="middle" class="lbl">${names[i]}</text>`;});
+    byId('vk-fig').innerHTML=svg(W,H,s,'Fördelning av infunderad vätska');
+    const eff=Math.round(d[0]/V*100);
+    let t=`<p><b>${f.n}</b> (${f.kind}). Av ${fmt(V)} ml finns ca <b>${fmt(d[0])} ml</b> kvar i plasma, en volymeffekt på ca ${eff} %.</p>`;
+    if(sel==='glu')t+='<p>Glukosen metaboliseras och vattnet fördelas fritt över cellmembranen. Två tredjedelar hamnar i cellerna. Därför är glukos 5 % ingen volymersättning.</p>';
+    else if(sel==='a20')t+='<p>Den hyperonkotiska lösningen drar in vätska från interstitiet. Plasmavolymen ökar med ungefär fyra gånger den infunderade volymen. Används vid ödem med låg intravasal volym, till exempel ascitestappning vid levercirros.</p>';
+    else if(sel==='a5')t+='<p>Albumin stannar till största delen i blodbanan om kapillärbarriären och glykokalyxen är intakta. Vid sepsis och kapillärläckage är effekten mindre.</p>';
+    else t+=`<p>Natrium håller kristalloiden i ECV. Kapillärväggen är fri passage för elektrolyter, så vätskan fördelas efter jämvikt i proportion 1:3 mellan plasma och interstitium.${tm==='early'?' Direkt efter infusionen finns mer kvar intravasalt, särskilt under anestesi.':''}</p>`;
+    byId('vk-txt').innerHTML=t;
+  }
+  byId('vk-v').addEventListener('input',upd);upd();
+  const rows=[{n:'Plasma (referens)',na:140,k:4,ca:2.4,mg:.9,cl:103,buf:'Bikarbonat 24',osm:'290',ref:1},...Object.values(FLUIDS)];
+  byId('vk-tbl').innerHTML=`<table><thead><tr><th>Lösning</th><th class="n">Na⁺</th><th class="n">K⁺</th><th class="n">Ca²⁺</th><th class="n">Mg²⁺</th><th class="n">Cl⁻</th><th>Buffert</th><th class="n">mOsm/L</th></tr></thead><tbody>${rows.map(r=>`<tr class="${r.ref?'ref':''}"><td>${r.n}</td><td class="n">${r.na}</td><td class="n">${r.k}</td><td class="n">${r.ca}</td><td class="n">${r.mg}</td><td class="n">${r.cl}</td><td>${r.buf}</td><td class="n">${r.osm}</td></tr>`).join('')}</tbody></table>`;
+})();
+
+/* ============ 1.3 Underhåll ============ */
+const m421=w=>w<=10?4*w:w<=20?40+2*(w-10):60+(w-20);
+(function(){
+  bind(['uh-w'],()=>{
+    const w=v('uh-w');out('uh-w',fmt(w)+' kg');
+    const h=m421(w),d=h*24,lo=25*w,hi=30*w,adult=w>=40;
+    byId('uh-stats').innerHTML=[
+      ['4–2–1',fmt(h)+' ml/h',fmt(d)+' ml/dygn'],
+      [adult?'Vuxen 25–30 ml/kg':'Holliday–Segar',adult?`${fmt(lo)}–${fmt(hi)} ml`:fmt(d)+' ml',adult?'per dygn':'per dygn (100/50/20 ml/kg)'],
+      ['Natrium',adult?fmt(w)+' mmol':`${fmt(w)}–${fmt(2*w)} mmol`,'per dygn'],
+      ['Kalium',adult?fmt(w)+' mmol':`${fmt(w)}–${fmt(2*w)} mmol`,'per dygn'],
+      ['Glukos',adult?'50–100 g':'behövs alltid','per dygn']
+    ].map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
+    const W=600,H=150,m={l:150,r:30,t:14,b:36};const mx=Math.max(d,hi)*1.15;
+    const step=mx>3000?1000:mx>1200?500:200;const xt=[];for(let t=0;t<=mx;t+=step)xt.push(t);
+    const F=frame({W,H,m,x:[0,mx],y:[0,2],xt,xf:t=>fmt(t),xl:'ml per dygn'});
+    let s=F.s;
+    s+=`<rect x="${F.sx(0)}" y="${F.sy(1.8)}" width="${F.sx(d)-F.sx(0)}" height="30" fill="var(--icv)" rx="3"/><text x="${m.l-8}" y="${F.sy(1.8)+20}" text-anchor="end" class="lbl">4–2–1 × 24 h</text><text x="${F.sx(d)+6}" y="${F.sy(1.8)+20}" class="lblm">${fmt(d)}</text>`;
+    s+=`<rect x="${F.sx(lo)}" y="${F.sy(.85)}" width="${F.sx(hi)-F.sx(lo)}" height="30" fill="var(--isf)" rx="3"/><rect x="${F.sx(0)}" y="${F.sy(.85)}" width="${F.sx(lo)-F.sx(0)}" height="30" fill="var(--isf)" opacity=".35" rx="3"/><text x="${m.l-8}" y="${F.sy(.85)+20}" text-anchor="end" class="lbl">25–30 ml/kg/dygn</text><text x="${F.sx(hi)+6}" y="${F.sy(.85)+20}" class="lblm">${fmt(lo)}–${fmt(hi)}</text>`;
+    byId('uh-fig').innerHTML=svg(W,H,s,'Jämförelse av underhållsregler');
+    const diff=d-hi;
+    byId('uh-txt').innerHTML=adult?(diff>0?`För en vuxen på ${fmt(w)} kg ger 4–2–1 ca ${fmt(diff)} ml mer per dygn än den övre vuxenrekommendationen. Över flera dagar blir det en betydande positiv balans.`:'Vid denna vikt ger reglerna ungefär samma volym.'):`För barn är 4–2–1 (Holliday–Segar) standard. Använd isoton vätska med glukos och kontrollera natrium och blodsocker.`;
+  });
+})();
+
+/* ============ 2.1 Fasta ============ */
+(function(){
+  bind(['fa-w','fa-h','fa-t','fa-vom','fa-il','fa-bowel'],()=>{
+    const w=v('fa-w'),h=v('fa-h'),T=v('fa-t'),vom=v('fa-vom'),il=v('fa-il'),bowel=byId('fa-bowel').checked;
+    out('fa-w',fmt(w)+' kg');out('fa-h',fmt(h)+' h');out('fa-t',fmt(T,1)+' °C');out('fa-vom',fmt(vom)+' ml');out('fa-il',fmt(il)+' ml');
+    const mh=m421(w),fast=mh*h,fever=Math.max(0,T-37)*0.1*mh*h,bw=bowel?750:0;
+    const ext=[['Feber',fever,'var(--warn)'],['Tarmrengöring',bw,'var(--isf)'],['Kräkning/sond',vom,'var(--icv)'],['Ileus/blödning',il,'var(--blood)']];
+    const extT=ext.reduce((a,x)=>a+x[1],0);
+    const classic=[['Fastedeficit (h × underhåll)',fast,'var(--muted)'],...ext];
+    const tot=fast+extT;
+    const W=640,H=190,m={l:120,r:70,t:20,b:38};const mx=Math.max(tot,500)*1.08;
+    const step=mx>6000?2000:mx>2500?1000:mx>1000?500:200;const xt=[];for(let t=0;t<=mx;t+=step)xt.push(t);
+    const F=frame({W,H,m,x:[0,mx],y:[0,2],xt,xf:t=>fmt(t),xl:'ml att ersätta'});
+    let s=F.s;
+    const bar=(items,y,lab,sub)=>{let x=0;items.forEach(([n,val,c])=>{if(val<=0)return;s+=`<rect x="${F.sx(x)}" y="${y}" width="${F.sx(x+val)-F.sx(x)}" height="34" fill="${c}"><title>${n}: ${fmt(val)} ml</title></rect>`;x+=val;});
+      s+=`<text x="${m.l-8}" y="${y+15}" text-anchor="end" class="lbl">${lab}</text><text x="${m.l-8}" y="${y+30}" text-anchor="end" class="lbls">${sub}</text><text x="${F.sx(x)+6}" y="${y+22}" class="lblm">${fmt(x)} ml</text>`;};
+    bar(classic,F.sy(1.85),'Klassiskt','äldre synsätt');
+    bar(ext,F.sy(.85),'Modernt','verkliga förluster');
+    byId('fa-fig').innerHTML=svg(W,H,s,'Klassiskt jämfört med modernt deficit')+`<div class="row" style="gap:12px;font-size:.84rem;color:var(--muted);margin-top:6px">${classic.map(([n,,c])=>`<span><span class="sw" style="background:${c}"></span>${n}</span>`).join('')}</div>`;
+    let t=`<p>Klassiskt hade man räknat ${fmt(h)} h × ${fmt(mh)} ml/h = <b>${fmt(fast)} ml</b> fastedeficit och gett hälften första timmen. `;
+    t+=extT<100?`Med modernt synsätt har den här patienten <b>inget relevant deficit</b>. Ge underhåll om fastan förlängs, och låt patienten dricka.</p>`:`Med modernt synsätt är det de extra förlusterna, ca <b>${fmt(extT)} ml</b>, som behöver bedömas och ersättas. Gör det målstyrt efter klinik och respons, inte enbart efter formeln.</p>`;
+    if(vom>500)t+='<p>Kräkning och ventrikelsond förlorar H⁺, Cl⁻ och K⁺. Det ger hypokloremisk metabol alkalos och hypokalemi. Ersätt med NaCl och kalium.</p>';
+    if(il>1000)t+='<p>Vid ileus eller sekvestrering kan förlusterna vara stora och svåra att se. Patienten kan vara kraftigt hypovolem trots normal vikt. Följ laktat, diures och vätskerespons.</p>';
+    if(h>12)t+='<p>Lång fasta: kontrollera blodsocker och ge underhåll med glukos.</p>';
+    byId('fa-txt').innerHTML=t;
+  });
+})();
+
+/* ============ 2.2 Status ============ */
+(function(){
+  const S=[
+    ['Takykardi','Tidigt tecken på minskad slagvolym.','Smärta, oro, feber, anemi och hypertyreos ger också takykardi. Betablockerare och pacemaker maskerar den.'],
+    ['Blodtryck','Sjunker sent, oftast först vid > 30 % förlust.','Normalt blodtryck utesluter inte hypovolemi. Anestesimedel sänker trycket utan att patienten har förlorat volym.'],
+    ['Kapillär återfyllnad','> 3 s talar för perifer vasokonstriktion.','Kyla, ålder och perifer kärlsjukdom förlänger återfyllnaden.'],
+    ['Diures','< 0,5 ml/kg/h under flera timmar kan tyda på hypoperfusion.','Postoperativt är oliguri vanligt på grund av ADH och aldosteron, även hos normovolema. Behandla inte oliguri med vätska enbart.'],
+    ['Laktat','> 2 mmol/L kan tyda på vävnadshypoperfusion.','Adrenalin, β₂-agonister, leversvikt och metformin höjer laktat. Följ trenden.'],
+    ['Slemhinnor, hudturgor, törst','Ger stöd för dehydrering i anamnesen.','Ospecifika. Äldre har sämre hudturgor och törst. Munandning torkar slemhinnor.'],
+    ['Ortostatism','Blodtrycksfall eller pulsökning vid uppresning talar för hypovolemi.','Går bara att testa preoperativt. Autonom dysfunktion och läkemedel ger också ortostatism.'],
+    ['CVP','Mycket lågt CVP med kliniska tecken stödjer hypovolemi.','Ett dåligt mått på både volymstatus och vätskerespons. Påverkas av ventilation, PEEP och hjärtfunktion.'],
+    ['Hb och hematokrit','Hemokoncentration vid dehydrering (högt Hb).','Vid akut blödning är Hb initialt normalt. Det sjunker först när vätska tillförs eller dras in från interstitiet.'],
+    ['Urea, kreatinin, urin-Na','Urea stiger mer än kreatinin vid prerenal påverkan. Urin-Na < 20 mmol/L talar för att njuren sparar natrium.','Diuretika ger högt urin-Na. GI-blödning höjer urea.'],
+    ['Ultraljud','Vena cava inferior som kollapsar hos spontanandande, liten vänsterkammare med "kissing walls".','VCI är svårtolkad under övertrycksventilation och vid förhöjt buktryck.'],
+    ['Vikt och vätskebalans','Daglig vikt är det bästa måttet på total vätskebalans postoperativt.','Total vätskebalans säger inget om intravasal volym. En ödematös patient kan vara intravasalt hypovolem.']
+  ];
+  byId('signs').innerHTML=S.map((x,i)=>`<button class="sign" aria-expanded="false" id="sg${i}"><h3>${x[0]}</h3><div class="more"><span>${x[1]}</span><span><em>Fallgrop:</em> ${x[2]}</span></div></button>`).join('');
+  $$('.sign').forEach(b=>b.addEventListener('click',()=>b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')==='true'?'false':'true')));
+  const C=[
+    {t:'78-årig kvinna med höftfraktur',v:'Har legat på golvet i ett dygn. Puls 105, BT 105/60, torra slemhinnor. Hb 145 g/L, urea 14, kreatinin 130.',a:0,e:'Hypovolem. Dehydrering efter ett dygn utan att dricka, plus dold blödning i frakturen (ofta 500–1000 ml). Högt Hb är hemokoncentration. Prerenal njurpåverkan. Ge balanserad kristalloid preoperativt med upprepad bedömning, och var redo att blodtransfundera när Hb sjunker vid volymtillförsel.'},
+    {t:'45-årig man, elektiv kolonresektion (ERAS)',v:'Kolhydratdryck 2 h före. Puls 68, BT 130/80, varm och välperfunderad. Ingen tarmrengöring.',a:1,e:'Normovolem. Behöver ingen deficitersättning. Ge en måttlig basinfusion intraoperativt och ersätt verkliga förluster.'},
+    {t:'70-årig man med hjärtsvikt (EF 30 %), dag 2 efter laparotomi',v:'+4,5 kg i vikt sedan operationen, perifera ödem, SpO₂ 92 % på 3 L syrgas, diures 0,3 ml/kg/h.',a:2,e:'Hypervolem (övervätskad). Oliguri betyder inte hypovolemi. Mer vätska försämrar lungfunktionen. Bedöm med ultraljud, ge diuretika och begränsa vätska. Uteslut urinretention och njurpåverkan av andra orsaker.'}
+  ];
+  const O=['Hypovolem','Normovolem','Hypervolem'];
+  byId('cases').innerHTML=C.map((c,i)=>`<div class="case"><h3>${c.t}</h3><p class="v">${c.v}</p><div class="seg" data-c="${i}">${O.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><p class="fb" id="cfb${i}"></p></div>`).join('');
+  $$('#cases .seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=C[+sg.dataset.c],j=+b.dataset.j;
+    sg.querySelectorAll('button').forEach(x=>{x.classList.remove('on');x.style.borderColor='';});b.classList.add('on');
+    const fb=byId('cfb'+sg.dataset.c);fb.className='fb '+(j===c.a?'good':'bad');fb.textContent=(j===c.a?'Rätt. ':`Inte riktigt, bästa svaret är: ${O[c.a].toLowerCase()}. `)+c.e;}));
+})();
+
+/* ============ 2.3 Frank–Starling ============ */
+(function(){
+  let heart='n',p=5,prev=null,ghost=null;
+  const SV=(x,h)=>h==='n'?95*(1-Math.exp(-x/7)):55*(1-Math.exp(-x/4.5));
+  seg('fs-heart',b=>{heart=b.dataset.h;prev=null;ghost=null;draw();});
+  byId('fs-p').addEventListener('input',()=>{p=v('fs-p');prev=null;ghost=null;draw();});
+  byId('fs-bolus').addEventListener('click',()=>{prev=p;ghost=null;p=Math.min(22,p+3);byId('fs-p').value=p;draw('bolus');});
+  byId('fs-plr').addEventListener('click',()=>{prev=null;ghost=Math.min(22,p+3.5);draw('plr');});
+  byId('fs-reset').addEventListener('click',()=>{p=5;byId('fs-p').value=5;prev=null;ghost=null;draw();});
+  function draw(mode){
+    out('fs-p',p<6?'Låg':p<11?'Måttlig':'Hög');
+    const W=600,H=330,m={l:56,r:24,t:20,b:46};
+    const F=frame({W,H,m,x:[0,25],y:[0,100],xt:[0,5,10,15,20,25],yt:[0,25,50,75,100],xl:'Förbelastning (slutdiastolisk volym)',yl:'Slagvolym (ml)'});
+    let s=F.s;const pts=h=>{const a=[];for(let x=0;x<=25;x+=.25)a.push([x,SV(x,h)]);return a;};
+    s+=`<path d="${path(pts(heart==='n'?'s':'n'),F.sx,F.sy)}" fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="5 4"/>`;
+    s+=`<path d="${path(pts(heart),F.sx,F.sy)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+    s+=`<text x="${F.sx(23)}" y="${F.sy(SV(23,heart))-10}" text-anchor="end" class="lbl">${heart==='n'?'Normal hjärtfunktion':'Systolisk svikt'}</text>`;
+    s+=`<text x="${F.sx(23)}" y="${F.sy(SV(23,heart==='n'?'s':'n'))+(heart==='n'?18:-10)}" text-anchor="end" class="lbls">${heart==='n'?'Svikt':'Normal'}</text>`;
+    const steep=heart==='n'?9:6;
+    s+=`<text x="${F.sx(steep/2)}" y="${F.sy(8)}" text-anchor="middle" class="lbls">brant del</text><text x="${F.sx(18)}" y="${F.sy(heart==='n'?70:35)}" text-anchor="middle" class="lbls">platå</text>`;
+    let res='';
+    const pt=(x,c,r=7)=>`<circle cx="${F.sx(x)}" cy="${F.sy(SV(x,heart))}" r="${r}" fill="${c}" stroke="var(--surface)" stroke-width="2"/>`;
+    const arrow=(a,b,dash)=>{const x1=F.sx(a),y1=F.sy(SV(a,heart)),x2=F.sx(b),y2=F.sy(SV(b,heart));return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y1}" stroke="var(--muted)" stroke-width="1.5" ${dash?'stroke-dasharray="4 3"':''}/><line x1="${x2}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" ${dash?'stroke-dasharray="4 3"':''}/><text x="${x2+6}" y="${(y1+y2)/2+4}" class="lblm">+${fmt((SV(b,heart)-SV(a,heart))/SV(a,heart)*100)} %</text>`;};
+    if(prev!==null){s+=arrow(prev,p)+pt(prev,'var(--muted)',5);}
+    if(ghost!==null){s+=arrow(p,ghost,true)+`<circle cx="${F.sx(ghost)}" cy="${F.sy(SV(ghost,heart))}" r="7" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="3 2"/>`;}
+    s+=pt(p,'var(--accent)');
+    byId('fs-fig').innerHTML=svg(W,H,s,'Frank–Starling-kurva');
+    const box=byId('fs-res');
+    const a=prev!==null?prev:(ghost!==null?p:null),b=prev!==null?p:ghost;
+    if(a===null){box.className='callout';box.innerHTML=`Aktuell slagvolym <b class="mono">${fmt(SV(p,heart))} ml</b>. Testa vad en bolus eller passiv benhöjning gör.`;return;}
+    const d=(SV(b,heart)-SV(a,heart))/SV(a,heart)*100;
+    const kind=mode==='plr'?'Passiv benhöjning':'Bolus 250 ml';
+    if(d>=10){box.className='callout';box.innerHTML=`<b>${kind}: SV ökade ${fmt(d)} %.</b> Patienten är vätskeresponsiv och befinner sig på den branta delen av kurvan.${mode==='plr'?' Effekten försvinner när benen sänks, så testet kostar ingen vätska.':''}`;}
+    else {box.className='callout warn';box.innerHTML=`<b>${kind}: SV ökade bara ${fmt(d,1)} %.</b> Patienten är inte vätskeresponsiv. Mer vätska höjer fyllnadstrycken och ger stas och ödem utan att öka flödet. Vid hypotension: överväg vasopressor eller inotropi.${heart==='s'?' Det sviktande hjärtat når platån tidigt.':''}`;}
+  }
+  draw();
+  const P=['Kontrollerad ventilation utan spontanandning','Sinusrytm','Tidalvolym ≥ 8 ml/kg (idealvikt)','Sluten thorax','Ingen högerkammarsvikt','Normalt intraabdominellt tryck','Kvot puls/andningsfrekvens > 3,6'];
+  byId('ppv-list').innerHTML=P.map((x,i)=>`<label style="display:flex;gap:8px;align-items:flex-start;font-size:.95rem"><input type="checkbox" id="ppv${i}" checked style="margin-top:4px"> ${x}</label>`).join('');
+  const pu=()=>{const miss=P.filter((x,i)=>!byId('ppv'+i).checked);const r=byId('ppv-res');
+    if(!miss.length){r.className='callout';r.innerHTML='<b>PPV är tolkbart.</b> PPV &gt; 13 % talar för vätskerespons, &lt; 9 % emot. 9–13 % är en gråzon där ett provokationstest (PLR, minibolus 100 ml eller ocklusionstest av slutexpiration) hjälper.';}
+    else{r.className='callout warn';r.innerHTML=`<b>PPV är inte tillförlitligt.</b> Saknas: ${miss.join(', ').toLowerCase()}. Använd i stället passiv benhöjning eller en minibolus med mätning av slagvolym.${!byId('ppv2').checked?' Vid lungskyddande ventilation med 6 ml/kg kan ett tidalvolymtest (öka till 8 ml/kg en minut) användas.':''}`;}};
+  P.forEach((x,i)=>byId('ppv'+i).addEventListener('change',pu));pu();
+})();
+
+/* ============ 3.1 Blodvolym ============ */
+(function(){
+  bind(['bv-typ','bv-w','bv-h','bv-hb','bv-mal'],()=>{
+    const base=+byId('bv-typ').value,w=v('bv-w'),hcm=v('bv-h'),hb0=v('bv-hb'),hbm=Math.min(v('bv-mal'),hb0-1);
+    out('bv-w',fmt(w)+' kg');out('bv-h',fmt(hcm)+' cm');out('bv-hb',fmt(hb0)+' g/L');out('bv-mal',fmt(hbm)+' g/L');
+    const bmi=w/Math.pow(hcm/100,2),adult=base<=70;
+    const mlkg=adult&&bmi>25?70/Math.sqrt(bmi/22)*(base/70):base;
+    const ebv=w*mlkg,lin=ebv*(hb0-hbm)/hb0,log=ebv*Math.log(hb0/hbm);
+    byId('bv-stats').innerHTML=[
+      ['Uppskattad blodvolym',fmt(ebv)+' ml',`${fmt(mlkg,0)} ml/kg${adult&&bmi>25?' (Lemmens)':''}`],
+      ['BMI',fmt(bmi,1),adult?(bmi>30?'fetma':bmi>25?'övervikt':'normal'):'ej tillämpligt för barn'],
+      ['Tillåten blödning (log)',fmt(log)+' ml',fmt(log/ebv*100)+' % av blodvolymen'],
+      ['Linjär formel',fmt(lin)+' ml','underskattar']
+    ].map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('');
+    const W=620,H=320,m={l:58,r:24,t:22,b:46};const xm=ebv*1.6;
+    const step=xm>6000?2000:xm>3000?1000:xm>1200?500:xm>500?200:100;const xt=[];for(let t=0;t<=xm;t+=step)xt.push(t);
+    const F=frame({W,H,m,x:[0,xm],y:[0,Math.ceil(hb0/20)*20+10],xt,yt:[0,40,80,120,160].filter(t=>t<=hb0+10),xf:t=>fmt(t),xl:'Blodförlust med bibehållen normovolemi (ml)',yl:'Hb (g/L)'});
+    let s=F.s;const pts=[];for(let x=0;x<=xm;x+=xm/120)pts.push([x,hb0*Math.exp(-x/ebv)]);
+    const fibx=ebv*1.0,fibx2=ebv*1.5;
+    s+=`<rect x="${F.sx(fibx)}" y="${m.t}" width="${F.sx(fibx2)-F.sx(fibx)}" height="${H-m.b-m.t}" fill="var(--warn-soft)"/><text x="${(F.sx(fibx)+F.sx(fibx2))/2}" y="${m.t+14}" text-anchor="middle" class="lbls">risk för fibrinogenbrist</text>`;
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${F.sy(hbm)}" y2="${F.sy(hbm)}" stroke="var(--blood)" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${W-m.r-4}" y="${F.sy(hbm)-6}" text-anchor="end" class="lbl" style="fill:var(--blood)">Hb-mål ${fmt(hbm)}</text>`;
+    s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--blood)" stroke-width="3"/>`;
+    s+=`<line x1="${F.sx(log)}" x2="${F.sx(log)}" y1="${F.sy(hbm)}" y2="${H-m.b}" stroke="var(--ink)" stroke-width="1.5"/><circle cx="${F.sx(log)}" cy="${F.sy(hbm)}" r="6" fill="var(--blood)" stroke="var(--surface)" stroke-width="2"/>`;
+    s+=`<text x="${F.sx(log)+8}" y="${F.sy(hbm)+22}" class="lblm">${fmt(log)} ml</text>`;
+    s+=`<circle cx="${F.sx(lin)}" cy="${F.sy(hbm)}" r="4" fill="none" stroke="var(--ink)" stroke-width="1.5"/>`;
+    byId('bv-fig').innerHTML=svg(W,H,s,'Hb under isovolemisk blödning');
+    byId('bv-txt').innerHTML=`Patienten kan förlora ca <b>${fmt(log)} ml</b> innan Hb når ${fmt(hbm)} g/L, förutsatt att volymen hela tiden ersätts. Den ofyllda ringen visar den linjära formeln (${fmt(lin)} ml). Det gula fältet markerar där fibrinogen ofta faller under kritisk nivå vid ersättning med kristalloid och erytrocyter, ungefär vid 1–1,5 blodvolymers förlust.`;
+  });
+})();
+
+/* ============ 3.2 Chock ============ */
+(function(){
+  const CL=[{k:'I',lo:0,hi:15,hr:'< 100',bt:'Normalt',pp:'Normalt',af:'14–20',diu:'> 30 ml/h',cns:'Lätt orolig',c:'ok'},
+            {k:'II',lo:15,hi:30,hr:'100–120',bt:'Normalt',pp:'Minskat',af:'20–30',diu:'20–30 ml/h',cns:'Orolig',c:'warn'},
+            {k:'III',lo:30,hi:40,hr:'120–140',bt:'Sänkt',pp:'Minskat',af:'30–40',diu:'5–15 ml/h',cns:'Ångestfylld, förvirrad',c:'crit'},
+            {k:'IV',lo:40,hi:101,hr:'> 140',bt:'Kraftigt sänkt',pp:'Minskat',af:'> 35',diu:'Försumbar',cns:'Förvirrad, slö',c:'crit'}];
+  bind(['ch-p','ch-w'],()=>{
+    const p=v('ch-p'),w=v('ch-w'),ebv=w*70,ml=ebv*p/100;out('ch-p',p+' %');out('ch-w',fmt(w)+' kg');
+    const ci=CL.findIndex(c=>p<c.hi||c.k==='IV'),c=CL[ci];
+    const hr=Math.round(p<15?75+p*1.3:p<30?95+(p-15)*1.6:p<40?120+(p-30)*2:140+(p-40)*2);
+    const sbp=Math.round(p<30?122-p*.25:p<40?115-(p-30)*2.5:90-(p-40)*3);
+    byId('ch-stats').innerHTML=[['Förlust',fmt(ml)+' ml',`av ${fmt(ebv)} ml`],['Klass',c.k,`<span class="pill ${c.c}">${c.lo}–${c.hi>100?'':c.hi+' '}%</span>`],['Puls (typiskt)',hr,'slag/min'],['Systoliskt BT (typiskt)',sbp,'mmHg'],['Chockindex',fmt(hr/sbp,2),hr/sbp>.9?'förhöjt':'normalt']]
+      .map(([a,b,i])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${i}</i></div>`).join('');
+    byId('ch-tbl').innerHTML=`<thead><tr><th>Klass</th><th>Förlust</th><th>Puls</th><th>BT</th><th>Pulstryck</th><th>AF</th><th>Diures</th><th>Mentalt</th></tr></thead><tbody>${CL.map((x,i)=>`<tr class="${i===ci?'hl':''}"><td><b>${x.k}</b></td><td>${x.k==='IV'?'> 40 %':x.lo+'–'+x.hi+' %'}</td><td>${x.hr}</td><td>${x.bt}</td><td>${x.pp}</td><td>${x.af}</td><td>${x.diu}</td><td>${x.cns}</td></tr>`).join('')}</tbody>`;
+    const W=120,H=260,bx=20,by=30,bw=80,bh=210,fill=bh*(1-p/100);
+    let s=`<rect x="${bx+30}" y="6" width="20" height="26" rx="4" fill="var(--surface2)" stroke="var(--line)"/><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14" fill="var(--surface2)" stroke="var(--line)" stroke-width="1.5"/>`;
+    s+=`<clipPath id="bagclip"><rect x="${bx}" y="${by}" width="${bw}" height="${bh}" rx="14"/></clipPath><rect clip-path="url(#bagclip)" x="${bx}" y="${by+bh-fill}" width="${bw}" height="${fill}" fill="var(--blood)"/>`;
+    [15,30,40].forEach(t=>{const y=by+bh*t/100;s+=`<line x1="${bx}" x2="${bx+bw}" y1="${y}" y2="${y}" stroke="var(--ink)" stroke-dasharray="3 3" opacity=".6"/><text x="${bx-4}" y="${y+4}" text-anchor="end" class="tick">${t}</text>`;});
+    s+=`<text x="${bx+bw/2}" y="${by+bh-10}" text-anchor="middle" style="fill:#fff;font:600 14px var(--f-mono)">${100-p} %</text>`;
+    byId('ch-bag').innerHTML=svg(W,H,s,'Kvarvarande blodvolym');
+  });
+  bind(['si-hr','si-sbp'],()=>{const hr=v('si-hr'),sb=v('si-sbp'),si=hr/sb;out('si-hr',hr+' /min');out('si-sbp',sb+' mmHg');const r=byId('si-res');
+    if(si<.7){r.className='callout';r.innerHTML=`Chockindex <b class="mono">${fmt(si,2)}</b>: normalt (0,5–0,7).`;}
+    else if(si<.9){r.className='callout';r.innerHTML=`Chockindex <b class="mono">${fmt(si,2)}</b>: gränsvärde. Följ trenden och leta efter blödning.`;}
+    else if(si<1.4){r.className='callout warn';r.innerHTML=`Chockindex <b class="mono">${fmt(si,2)}</b>: talar för betydande hypovolemi, även om blodtrycket ser acceptabelt ut.`;}
+    else{r.className='callout crit';r.innerHTML=`Chockindex <b class="mono">${fmt(si,2)}</b>: hög risk för massiv transfusion. Aktivera blödningsprotokoll.`;}});
+})();
+
+/* ============ 3.3 Transfusion ============ */
+(function(){
+  bind(['tr-w','tr-hb','tr-fib','tr-plt','tr-inr','tr-ca','tr-t','tr-ph','tr-tbi'],()=>{
+    const w=v('tr-w'),hb=v('tr-hb'),fib=v('tr-fib'),plt=v('tr-plt'),inr=v('tr-inr'),ca=v('tr-ca'),t=v('tr-t'),ph=v('tr-ph'),tbi=byId('tr-tbi').checked;
+    out('tr-w',fmt(w)+' kg');out('tr-hb',fmt(hb)+' g/L');out('tr-fib',fmt(fib,1)+' g/L');out('tr-plt',fmt(plt)+' ×10⁹/L');out('tr-inr',fmt(inr,1));out('tr-ca',fmt(ca,2)+' mmol/L');out('tr-t',fmt(t,1)+' °C');out('tr-ph',fmt(ph,2));
+    const sc=w/75,rows=[];
+    const hbU=Math.max(0,Math.ceil((90-hb)/10*sc));
+    rows.push(['Hb',fmt(hb)+' g/L','70–90 g/L',hb<70?'crit':hb<80?'warn':'ok',hb<90?`${hbU} E erytrocyter för att nå ca 90 g/L (${fmt(10/sc,0)} g/L per enhet). Vid pågående blödning: ge i förväg.`:'Inget behov just nu.']);
+    const fd=Math.max(0,(2-fib)*w/17);
+    rows.push(['Fibrinogen',fmt(fib,1)+' g/L','≥ 1,5–2 g/L',fib<1.5?'crit':fib<2?'warn':'ok',fib<2?`Fibrinogenkoncentrat ca ${fmt(Math.ceil(fd))} g (mål 2 g/L), eller styr på FIBTEM A10.`:'Uppfyllt.']);
+    const pm=tbi?100:50;
+    rows.push(['Trombocyter',fmt(plt)+' ×10⁹/L',`≥ ${pm} ×10⁹/L${tbi?' (skallskada)':''}`,plt<pm?'crit':plt<pm+25?'warn':'ok',plt<pm?`${Math.max(1,Math.ceil((pm+20-plt)/30))} vuxendos trombocyter.`:'Uppfyllt. Vid pågående massiv blödning: ge ändå i kvot.']);
+    rows.push(['PK(INR)',fmt(inr,1),'< 1,5',inr>=1.5?'crit':inr>1.3?'warn':'ok',inr>=1.5?`Plasma 15 ml/kg (ca ${Math.round(w*15/270)} E), eller PCC 25 E/kg vid warfarin/Xa-hämmare.`:'Uppfyllt.']);
+    rows.push(['Joniserat Ca²⁺',fmt(ca,2)+' mmol/L','> 1,1 mmol/L',ca<1?'crit':ca<1.1?'warn':'ok',ca<1.1?'Kalcium iv (ca 2–7 mmol, t.ex. kalciumklorid eller kalciumglukonat enligt PM). Kontrollera efter varje 4 E produkter.':'Uppfyllt.']);
+    rows.push(['Temperatur',fmt(t,1)+' °C','> 36 °C',t<35?'crit':t<36?'warn':'ok',t<36?'Varmluftstäcke, vätskevärmare, öka rumstemperaturen. Varje grad under 36 försämrar koagulationen.':'Uppfyllt.']);
+    rows.push(['pH',fmt(ph,2),'> 7,2',ph<7.2?'crit':ph<7.3?'warn':'ok',ph<7.3?'Behandla orsaken: perfusion, blödningskontroll, ventilation. Faktorkomplexen fungerar sämre vid acidos.':'Uppfyllt.']);
+    const lbl={ok:'Uppfyllt',warn:'Gräns',crit:'Åtgärda'};
+    byId('tr-tbl').innerHTML=`<thead><tr><th>Mål</th><th class="n">Värde</th><th>Behandlingsmål</th><th>Status</th><th>Åtgärd</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${r[0]}</b></td><td class="n">${r[1]}</td><td>${r[2]}</td><td><span class="pill ${r[3]}">${lbl[r[3]]}</span></td><td>${r[4]}</td></tr>`).join('')}</tbody>`;
+  });
+})();
+
+/* ============ 4.1 Klorid / Stewart ============ */
+(function(){
+  const FF={nacl:{sid:0,cl:154,n:'NaCl 9 mg/ml',c:'var(--blood)'},ringer:{sid:30,cl:110,n:'Ringer-acetat',c:'var(--isf)'},pl:{sid:27,cl:98,n:'Plasmalyte',c:'var(--icv)'}};
+  const st=(w,f,L)=>{const e=.2*w,k=e/(e+L),F=FF[f];const sid=40*k+F.sid*(1-k),cl=103*k+F.cl*(1-k),A=16*k,h=sid-A;return{sid,cl,h,ph:6.1+Math.log10(h/1.2)};};
+  let sel='nacl';
+  seg('cl-fluids',b=>{sel=b.dataset.f;upd();});
+  function upd(){
+    const L=v('cl-v'),w=v('cl-w');out('cl-v',fmt(L,2)+' L');out('cl-w',fmt(w)+' kg');
+    const r=st(w,sel,L);
+    const pc=x=>x<7.35?'crit':x>7.45?'warn':'ok';
+    byId('cl-stats').innerHTML=[['Cl⁻',fmt(r.cl)+' mmol/L',r.cl>110?'hyperkloremi':'normal'],['SID',fmt(r.sid,1)+' mEq/L','normalt ca 40'],['HCO₃⁻',fmt(r.h,1)+' mmol/L','normalt 22–26'],['BE (ungefär)',(r.h-24>=0?'+':'')+fmt(r.h-24,1),'mmol/L'],['pH',fmt(r.ph,2),`<span class="pill ${pc(r.ph)}">${r.ph<7.35?'acidos':r.ph>7.45?'alkalos':'normalt'}</span>`]]
+      .map(([a,b,i])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${i}</i></div>`).join('');
+    const W=620,H=300,m={l:56,r:120,t:20,b:46};
+    const F=frame({W,H,m,x:[0,6],y:[7.2,7.46],xt:[0,1,2,3,4,5,6],yt:[7.2,7.25,7.3,7.35,7.4,7.45],yf:t=>t.toFixed(2).replace('.',','),xf:t=>t+' L',xl:'Infunderad volym',yl:'pH'});
+    let s=F.s;
+    s+=`<rect x="${m.l}" y="${F.sy(7.45)}" width="${W-m.l-m.r}" height="${F.sy(7.35)-F.sy(7.45)}" fill="var(--ok-soft)"/>`;
+    Object.keys(FF).forEach(k=>{const pts=[];for(let x=0;x<=6;x+=.1)pts.push([x,st(w,k,x).ph]);const end=pts[pts.length-1];
+      s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="${FF[k].c}" stroke-width="${k===sel?3.5:1.8}" opacity="${k===sel?1:.6}"/><text x="${F.sx(6)+6}" y="${F.sy(end[1])+4}" class="${k===sel?'lbl':'lbls'}">${FF[k].n}</text>`;});
+    s+=`<circle cx="${F.sx(L)}" cy="${F.sy(r.ph)}" r="7" fill="${FF[sel].c}" stroke="var(--surface)" stroke-width="2"/>`;
+    byId('cl-fig').innerHTML=svg(W,H,s,'pH efter infusion');
+  }
+  bind(['cl-v','cl-w'],upd);
+})();
+
+/* ============ 4.2 Natrium ============ */
+(function(){
+  bind(['na-s','na-w','na-typ','na-inf'],()=>{
+    const na=v('na-s'),w=v('na-w'),f=+byId('na-typ').value,inf=+byId('na-inf').value;
+    out('na-s',na+' mmol/L');out('na-w',fmt(w)+' kg');
+    const tbw=w*f,d=(inf-na)/(tbw+1);
+    const hypo=na<135,hyper=na>145;
+    const target=hypo?Math.min(8,135-na):hyper?-Math.min(10,na-145):0;
+    const vol=target!==0&&Math.sign(d)===Math.sign(target)?target/d:null;
+    const fwd=hyper?tbw*(na/140-1):0;
+    const W=640,H=130,m={l:20,r:20,t:30,b:40};
+    const F=frame({W,H,m,x:[105,170],y:[0,1],xt:[110,120,130,135,140,145,150,160,170]});
+    let s=F.s.replace(/<line class="axis" x1="20" x2="20"[^>]*\/>/,'');
+    s+=`<rect x="${F.sx(135)}" y="${m.t+10}" width="${F.sx(145)-F.sx(135)}" height="40" fill="var(--ok-soft)"/><text x="${F.sx(140)}" y="${m.t+4}" text-anchor="middle" class="lbls">normalt</text>`;
+    if(hypo||hyper){const a=na,b=na+(hypo?8:-10);s+=`<rect x="${F.sx(Math.min(a,b))}" y="${m.t+22}" width="${Math.abs(F.sx(b)-F.sx(a))}" height="16" fill="var(--accent-soft)" stroke="var(--accent)" stroke-dasharray="3 2"/><text x="${F.sx(b)}" y="${m.t+64}" text-anchor="middle" class="lbls">max/24 h</text>`;}
+    const n1=clamp(na+d,105,170);
+    s+=`<line x1="${F.sx(na)}" x2="${F.sx(n1)}" y1="${m.t+30}" y2="${m.t+30}" stroke="var(--ink)" stroke-width="2.5"/><circle cx="${F.sx(n1)}" cy="${m.t+30}" r="5" fill="var(--ink)"/>`;
+    s+=`<circle cx="${F.sx(na)}" cy="${m.t+30}" r="8" fill="${hypo||hyper?'var(--crit)':'var(--ok)'}" stroke="var(--surface)" stroke-width="2"/><text x="${F.sx(na)}" y="${m.t-6}" text-anchor="middle" class="lblm">${na}</text>`;
+    byId('na-fig').innerHTML=svg(W,H,s,'Natriumskala');
+    byId('na-stats').innerHTML=[['Kroppsvatten (TBW)',fmt(tbw,1)+' L',`${fmt(w)} × ${String(f).replace('.',',')}`],['Effekt av 1 L',(d>=0?'+':'')+fmt(d,1)+' mmol/L','enligt Adrogué–Madias'],
+      ...(vol!==null?[['Volym för '+(target>0?'+':'')+fmt(target)+' mmol/L',fmt(vol*1000)+' ml','under 24 h']]:[]),...(hyper?[['Fritt vattenunderskott',fmt(fwd,1)+' L','TBW × (Na/140 − 1)']]:[])]
+      .map(([a,b,i])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${i}</i></div>`).join('');
+    const r=byId('na-res');
+    if(hypo){
+      if(inf===0||(inf<na)){r.className='callout crit';r.innerHTML=`<b>Den här lösningen sänker natrium ytterligare</b> (${fmt(d,1)} mmol/L per liter). Hypotona vätskor är farliga vid hyponatremi.`;}
+      else if(inf===134||inf===154){r.className='callout warn';r.innerHTML=`Isoton vätska höjer natrium långsamt (${fmt(d,1)} mmol/L per liter) och bara om hyponatremin beror på hypovolemi. Vid SIADH kan NaCl 9 mg/ml till och med sänka natrium, eftersom njuren behåller vattnet och utsöndrar saltet.`;}
+      else{r.className='callout';r.innerHTML=`NaCl 3 %: en bolus på 150 ml höjer Na med ca <b>${fmt(d*.15,1)} mmol/L</b>. Vid svåra symtom ges upp till 3 bolusar, mål +5 mmol/L första timmen. Därefter max 8 mmol/L per 24 h.`;}
+    }else if(hyper){
+      r.className=inf<na?'callout':'callout crit';r.innerHTML=inf<na?`Hypoton vätska sänker natrium med ${fmt(-d,1)} mmol/L per liter. Sänk högst 10 mmol/L per 24 h vid kronisk hypernatremi för att undvika hjärnödem. Glukos 5 % eller vatten i sond är vanliga val.`:`Den här lösningen höjer natrium ytterligare. Vid hypernatremi behövs fritt vatten.`;
+    }else{r.className='callout';r.innerHTML='Natrium är normalt. Välj ett värde under 135 eller över 145 för att se korrektionen.';}
+  });
+})();
+
+/* ============ 4.3 Kalium / EKG ============ */
+(function(){
+  const g=(t,mu,sd,a)=>a*Math.exp(-Math.pow(t-mu,2)/(2*sd*sd));
+  bind(['k-v'],()=>{
+    const K=v('k-v');out('k-v',fmt(K,1)+' mmol/L');
+    let tA=.3,tW=.06,uA=.03,st=0,pA=.13,qW=.011,pPos=.16;
+    if(K<3.5){tA=lerp(.3,-.06,(3.5-K)/1.5);uA=lerp(.03,.22,(3.5-K)/1.5);st=lerp(0,-.06,(3.5-K)/1.5);}
+    if(K>5){tA=lerp(.3,.95,(K-5)/1.5);tW=lerp(.06,.034,(K-5)/1.5);}
+    if(K>6.5){pA=lerp(.13,0,(K-6.5)/1);qW=lerp(.011,.04,(K-6.5)/1.5);pPos=lerp(.16,.1,(K-6.5));}
+    const sine=K>=8.2;
+    const beat=t=>{if(sine)return .9*Math.sin(2*Math.PI*t/.55);
+      let y=g(t,pPos,.025,pA)+g(t,.30,qW*.9,-.1)+g(t,.33,qW,1.05)+g(t,.36+qW*2,qW*1.2,-.28)+g(t,.6+qW*2,tW,tA)+g(t,.8,.035,uA);
+      if(t>.36&&t<.55)y+=st*Math.sin(Math.PI*(t-.36)/.19);return y;};
+    const W=660,H=210,y0=130,sc=85;let pts=[];for(let x=0;x<=W;x+=1.5){const t=x/W*3;pts.push([x,y0-beat(t%1)*sc]);}
+    let s='';for(let x=0;x<=W;x+=22)s+=`<line x1="${x}" x2="${x}" y1="0" y2="${H}" stroke="#244" stroke-width="${x%110===0?1:.5}"/>`;
+    for(let y=0;y<=H;y+=22)s+=`<line x1="0" x2="${W}" y1="${y}" y2="${y}" stroke="#244" stroke-width="${y%110===0?1:.5}"/>`;
+    s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}" fill="none" stroke="#4BD67F" stroke-width="2.2"/>`;
+    s+=`<text x="10" y="20" style="fill:#7E9A9C;font:12px var(--f-mono)">II  25 mm/s   K⁺ ${fmt(K,1)}</text>`;
+    byId('k-fig').innerHTML=svg(W,H,s,'EKG vid kaliumnivå');
+    const r=byId('k-res');let t,c='callout';
+    if(K<2.5){t='<b>Svår hypokalemi.</b> Flack eller inverterad T, tydlig U-våg, ST-sänkning, förlängt QU. Risk för ventrikulära arytmier. Ge kalium iv via CVK med EKG-övervakning, och kontrollera magnesium.';c+=' crit';}
+    else if(K<3.5){t='<b>Hypokalemi.</b> T-vågen planas ut och en U-våg växer fram. Förstärker effekten av digoxin och neuromuskulära blockerare.';c+=' warn';}
+    else if(K<=5){t='<b>Normokalemi.</b> Normal P-våg, smalt QRS, normal T-våg.';}
+    else if(K<=6.5){t='<b>Lätt till måttlig hyperkalemi.</b> Höga, spetsiga, smalbasiga T-vågor ("tältformade"). Undvik succinylkolin.';c+=' warn';}
+    else if(K<8.2){t='<b>Svår hyperkalemi.</b> P-vågen försvinner, PR förlängs och QRS breddökas. Ge kalcium iv omedelbart, sedan insulin–glukos.';c+=' crit';}
+    else{t='<b>Livshotande.</b> Sinusvågsmönster som övergår i kammarflimmer eller asystoli. Kalcium iv nu, därefter insulin–glukos och dialys.';c+=' crit';}
+    r.className=c;r.innerHTML=t;
+  });
+})();
+
+/* ============ 5.1 Koagulation ============ */
+(function(){
+  const PH=[
+    {t:'Initiering. Kärlskada exponerar vävnadsfaktor (TF) på cellytor utanför kärlet. TF binder faktor VIIa, som aktiverar faktor X och IX. En liten mängd trombin bildas.',lab:'Speglas av PK(INR) och EXTEM CT.',hl:0},
+    {t:'Amplifiering. Den lilla mängden trombin aktiverar trombocyter och faktor V, VIII och XI. Trombocyterna exponerar fosfolipider där koagulationskomplexen kan sätta sig.',lab:'Kräver fungerande trombocyter. Speglas inte av PK eller APTT.',hl:1},
+    {t:'Propagering. På den aktiverade trombocytytan bildar tenas (IXa + VIIIa) och protrombinas (Xa + Va) en trombinexplosion. Trombin klyver fibrinogen till fibrin, som faktor XIII korslänkar till ett stabilt koagel.',lab:'Kräver fibrinogen, kalcium och normal temperatur. Speglas av APTT, INTEM CT och A10/MCF.',hl:2},
+    {t:'Fibrinolys. Plasmin bryter ner fibrin. Vid trauma och viss kirurgi kan fibrinolysen bli överaktiv (hyperfibrinolys). Tranexamsyra blockerar plasminogens bindning till fibrin.',lab:'Syns som maximal lys (ML) i ROTEM och som förhöjd D-dimer.',hl:3}];
+  const names=['Vävnadsfaktor + VIIa','Trombocytaktivering','Trombinexplosion → fibrin','Plasmin löser koaglet'];
+  function draw(i){
+    const W=640,H=150;let s='';const bw=140,gap=26;
+    names.forEach((n,j)=>{const x=10+j*(bw+gap),on=j===i;
+      s+=`<rect x="${x}" y="40" width="${bw}" height="66" rx="10" fill="${on?'var(--accent)':'var(--surface2)'}" stroke="${on?'var(--accent)':'var(--line)'}"/>`;
+      const words=n.split(' ');let l1='',l2='';words.forEach(w=>{(l1+w).length<17&&!l2?l1+=(l1?' ':'')+w:l2+=(l2?' ':'')+w;});
+      s+=`<text x="${x+bw/2}" y="${l2?68:78}" text-anchor="middle" style="fill:${on?'var(--accent-ink)':'var(--ink)'};font:600 12.5px var(--f-body)">${l1}</text>${l2?`<text x="${x+bw/2}" y="86" text-anchor="middle" style="fill:${on?'var(--accent-ink)':'var(--ink)'};font:600 12.5px var(--f-body)">${l2}</text>`:''}`;
+      s+=`<text x="${x+bw/2}" y="28" text-anchor="middle" class="tick">${['FAS 1','FAS 2','FAS 3','FAS 4'][j]}</text>`;
+      if(j<3)s+=`<path d="M${x+bw+4} 73 l${gap-10} 0 m-6 -5 l6 5 l-6 5" fill="none" stroke="var(--muted)" stroke-width="1.8"/>`;});
+    s+=`<text x="${W/2}" y="135" text-anchor="middle" class="lbls">Kalcium (Ca²⁺) behövs i fas 1–3</text>`;
+    byId('cb-fig').innerHTML=svg(W,H,s,'Cellbaserad koagulationsmodell');
+    byId('cb-txt').innerHTML=`<p>${PH[i].t}</p><p><b>Labb:</b> ${PH[i].lab}</p>`;
+  }
+  seg('cb-ph',b=>draw(+b.dataset.i));draw(0);
+  const tests=['PK(INR)','APTT','Fibrinogen','TPK','D-dimer'];
+  const SC={
+    'Warfarin':[['↑↑','crit'],['(↑)','warn'],['N','ok'],['N','ok'],['N','ok'],'Hämmar vitamin K-beroende faktorer (II, VII, IX, X). PK(INR) är det styrande provet.'],
+    'Apixaban/rivaroxaban':[['N–↑','warn'],['N–↑','warn'],['N','ok'],['N','ok'],['N','ok'],'Standardproverna kan vara normala trots kliniskt relevant effekt. Mät läkemedelsspecifik anti-Xa-aktivitet.'],
+    'Dabigatran':[['N–↑','warn'],['↑','crit'],['N','ok'],['N','ok'],['N','ok'],'Trombinhämmare. Normalt trombintid (TT) utesluter relevant effekt.'],
+    'Ofraktionerat heparin':[['N','ok'],['↑↑','crit'],['N','ok'],['N','ok'],['N','ok'],'Styrs med APTT eller ACT. ROTEM: INTEM CT förlängd, HEPTEM normal.'],
+    'Trombocythämmare':[['N','ok'],['N','ok'],['N','ok'],['N','ok'],['N','ok'],'Alla standardprover är normala! Trombocytfunktion kräver särskilda tester (t.ex. Multiplate).'],
+    'Dilutionskoagulopati':[['↑','crit'],['↑','crit'],['↓↓','crit'],['↓','crit'],['N','ok'],'Fibrinogen faller först, därefter faktorer och trombocyter. Typiskt efter stora volymer kristalloid och erytrocyter utan plasma.'],
+    'Leversvikt':[['↑','crit'],['N–↑','warn'],['↓','crit'],['↓','crit'],['N–↑','warn'],'Både pro- och antikoagulanta faktorer är nedsatta. Högt INR betyder inte automatiskt ökad blödningsrisk.'],
+    'DIC':[['↑','crit'],['↑','crit'],['↓','crit'],['↓↓','crit'],['↑↑','crit'],'Konsumtion av faktorer och trombocyter med samtidig fibrinolys. Behandla grundorsaken (sepsis, obstetrik, trauma).']};
+  let k='Warfarin';
+  byId('lab-sc').innerHTML=Object.keys(SC).map(x=>`<button class="${x===k?'on':''}" data-k="${x}">${x}</button>`).join('');
+  const dl=()=>{const r=SC[k];byId('lab-tbl').innerHTML=`<thead><tr>${tests.map(t=>`<th>${t}</th>`).join('')}</tr></thead><tbody><tr>${tests.map((t,i)=>`<td><span class="pill ${r[i][1]}">${r[i][0]}</span></td>`).join('')}</tr></tbody>`;byId('lab-txt').textContent=r[5];};
+  seg('lab-sc',b=>{k=b.dataset.k;dl();});dl();
+})();
+
+/* ============ 5.2 ROTEM ============ */
+(function(){
+  const PR={'Normal':[60,52,14,5,180,175],'Fibrinogenbrist':[70,34,4,4,200,195],'Trombocytbrist':[65,30,13,4,190,185],'Faktorbrist':[120,45,11,5,280,270],'Hyperfibrinolys':[75,40,9,65,210,205],'Heparineffekt':[70,50,13,5,420,190]};
+  const ids=['ro-ct','ro-a10','ro-fa10','ro-ml','ro-ict','ro-hct'];
+  byId('ro-sc').innerHTML=Object.keys(PR).map((x,i)=>`<button class="${i===0?'on':''}">${x}</button>`).join('');
+  seg('ro-sc',b=>{PR[b.textContent].forEach((val,i)=>byId(ids[i]).value=val);upd();});
+  function trace(ct,a10,mcf,ml){const tau=-10/Math.log(1-a10/mcf);return t=>{if(t<ct)return 0;let a=mcf*(1-Math.exp(-(t-ct)/tau));if(t>ct+25)a*=1-ml/100*clamp((t-ct-25)/25,0,1);return a;};}
+  function upd(){
+    const ct=v('ro-ct'),a10=v('ro-a10'),fa=v('ro-fa10'),ml=v('ro-ml'),ict=v('ro-ict'),hct=v('ro-hct');
+    out('ro-ct',ct+' s');out('ro-a10',a10+' mm');out('ro-fa10',fa+' mm');out('ro-ml',ml+' %');out('ro-ict',ict+' s');out('ro-hct',hct+' s');
+    const W=640,H=300,m={l:70,r:16,t:16,b:38};const ph=(H-m.t-m.b-14)/2;
+    let s='';const sx=t=>m.l+t/60*(W-m.l-m.r);
+    const panel=(y0,name,fn,col,norm)=>{const mid=y0+ph/2,scy=ph/2/75;
+      s+=`<rect x="${m.l}" y="${y0}" width="${W-m.l-m.r}" height="${ph}" fill="var(--surface2)" rx="6"/>`;
+      s+=`<rect x="${m.l}" y="${mid-norm[1]*scy}" width="${W-m.l-m.r}" height="${(norm[1]-norm[0])*scy}" fill="var(--ok-soft)" opacity=".9"/><rect x="${m.l}" y="${mid+norm[0]*scy}" width="${W-m.l-m.r}" height="${(norm[1]-norm[0])*scy}" fill="var(--ok-soft)" opacity=".9"/>`;
+      let up=[],dn=[];for(let t=0;t<=60;t+=.25){const a=fn(t);up.push([sx(t),mid-a*scy]);dn.push([sx(t),mid+a*scy]);}
+      s+=`<path d="M${up.map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')} L${dn.reverse().map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' L')} Z" fill="${col}" opacity=".85"/>`;
+      s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${mid}" y2="${mid}" stroke="var(--muted)" stroke-width=".6"/>`;
+      s+=`<text x="${m.l-8}" y="${mid+4}" text-anchor="end" class="lbl">${name}</text>`;
+      return mid;};
+    const ex=trace(ct/60,a10,Math.min(75,a10+9),ml),fb=trace(ct/60,fa,fa+2,ml);
+    panel(m.t,'EXTEM',ex,'var(--icv)',[43,65]);
+    panel(m.t+ph+14,'FIBTEM',fb,'var(--plasma)',[7,23]);
+    [0,10,20,30,40,50,60].forEach(t=>s+=`<text class="tick" x="${sx(t)}" y="${H-m.b+16}" text-anchor="middle">${t}</text>`);
+    s+=`<text class="axlab" x="${(m.l+W-m.r)/2}" y="${H-4}" text-anchor="middle">Tid (min). Grönt fält = normalt A10</text>`;
+    s+=`<line x1="${sx(ct/60)}" x2="${sx(ct/60)}" y1="${m.t}" y2="${m.t+ph}" stroke="var(--ink)" stroke-dasharray="3 3"/><line x1="${sx(ct/60+10)}" x2="${sx(ct/60+10)}" y1="${m.t}" y2="${m.t+ph}" stroke="var(--ink)" stroke-dasharray="3 3"/><text x="${sx(ct/60+10)+4}" y="${m.t+12}" class="lbls">A10</text>`;
+    byId('ro-fig').innerHTML=svg(W,H,s,'ROTEM-temogram');
+    const F=[];
+    if(ict>240&&hct<=240)F.push(['crit','Heparineffekt','INTEM CT förlängd men normal i HEPTEM. Ge protamin om heparin inte längre är avsett (t.ex. efter bypass).']);
+    else if(ict>240&&hct>240&&ct<=80)F.push(['warn','Intrinsisk faktorbrist','Både INTEM och HEPTEM förlängda med normal EXTEM: brist på faktor VIII, IX, XI eller XII.']);
+    if(ct>80)F.push(['crit','Faktorbrist (förlängd EXTEM CT)','Ge plasma 15 ml/kg eller PCC 20–25 E/kg (PCC vid warfarin eller Xa-hämmare). Säkerställ först att fibrinogen är tillräckligt.']);
+    if(fa<7)F.push(['crit','Fibrinogenbrist (FIBTEM A10 < 7 mm)',`Fibrinogenkoncentrat. Grovt: varje mm upp i FIBTEM kräver ca 0,5 g hos 70 kg; för att nå 12 mm behövs ca ${fmt(Math.max(1,(12-fa)*.5),1)} g, avrunda uppåt.`]);
+    else if(fa<10&&a10<43)F.push(['warn','Lågt normalt fibrinogen','FIBTEM A10 7–9 mm. Vid pågående blödning: överväg fibrinogen.']);
+    if(a10<35&&fa>=7)F.push(['crit','Trombocytbrist eller -dysfunktion','EXTEM A10 lågt men FIBTEM normalt: koaglet är svagt för att trombocytbidraget saknas. Ge trombocyter.']);
+    if(ml>15)F.push(['crit','Hyperfibrinolys (ML > 15 %)','Tranexamsyra 1 g iv (eller 15–25 mg/kg). Upprepa ROTEM.']);
+    if(!F.length)F.push(['ok','Normalt koagel','Ingen hemostatisk behandling motiveras av ROTEM. Fortsatt blödning är troligen kirurgisk.']);
+    byId('ro-res').innerHTML=`<div style="display:grid;gap:8px">${F.map(f=>`<div class="callout ${f[0]==='crit'?'crit':f[0]==='warn'?'warn':''}"><b>${f[1]}.</b> ${f[2]}</div>`).join('')}</div>`;
+  }
+  bind(ids,upd);
+})();
+
+/* ============ 6.1 Strategi ============ */
+(function(){
+  const risk=x=>.12+ (x<52?Math.pow((52-x)/52,2)*1.05:Math.pow((x-52)/48,2)*.9);
+  bind(['u-x'],()=>{
+    const x=v('u-x');out('u-x',x<30?'För lite':x<68?'Nära målet':'För mycket');
+    const W=620,H=300,m={l:46,r:20,t:24,b:52};
+    const F=frame({W,H,m,x:[0,100],y:[0,1.2],yt:[],xt:[],yl:'Komplikationsrisk'});
+    let s=F.s;
+    s+=`<rect x="${F.sx(0)}" y="${m.t}" width="${F.sx(30)-F.sx(0)}" height="${H-m.b-m.t}" fill="var(--crit-soft)" opacity=".7"/><rect x="${F.sx(68)}" y="${m.t}" width="${F.sx(100)-F.sx(68)}" height="${H-m.b-m.t}" fill="var(--warn-soft)" opacity=".8"/><rect x="${F.sx(30)}" y="${m.t}" width="${F.sx(68)-F.sx(30)}" height="${H-m.b-m.t}" fill="var(--ok-soft)" opacity=".7"/>`;
+    s+=`<text x="${F.sx(15)}" y="${m.t+16}" text-anchor="middle" class="lbl">Hypovolemi</text><text x="${F.sx(49)}" y="${m.t+16}" text-anchor="middle" class="lbl">Målområde</text><text x="${F.sx(84)}" y="${m.t+16}" text-anchor="middle" class="lbl">Övervätskning</text>`;
+    const pts=[];for(let i=0;i<=100;i++)pts.push([i,risk(i)]);
+    s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+    s+=`<circle cx="${F.sx(x)}" cy="${F.sy(risk(x))}" r="8" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    s+=`<text x="${F.sx(2)}" y="${H-m.b+18}" class="lbls">Restriktivt</text><text x="${F.sx(98)}" y="${H-m.b+18}" text-anchor="end" class="lbls">Liberalt</text><text x="${(m.l+W-m.r)/2}" y="${H-10}" text-anchor="middle" class="axlab">Given vätskemängd (konceptuell skala, efter Bellamy 2006)</text>`;
+    byId('u-fig').innerHTML=svg(W,H,s,'U-kurva för vätska och komplikationer');
+    const r=byId('u-res');
+    if(x<30){r.className='callout crit';r.innerHTML='<b>För lite vätska:</b> minskad organperfusion, akut njurskada, laktatstegring, ökad risk för anastomosläckage på grund av dålig perfusion, illamående och hypotension. Överdriven restriktion ökade njurskada i RELIEF.';}
+    else if(x<68){r.className='callout';r.innerHTML='<b>Målområdet:</b> normovolemi och ungefär nollbalans. Basinfusion av balanserad kristalloid (ofta 1–4 ml/kg/h intraoperativt), ersättning av verkliga förluster, vasopressor för anestesiinducerad vasodilatation i stället för stora volymer vätska.';}
+    else{r.className='callout warn';r.innerHTML='<b>För mycket vätska:</b> vävnadsödem, försämrad sårläkning och anastomosläckage, förlängd tarmparalys, lungödem och syrgasbehov, skadad glykokalyx, dilutionskoagulopati och längre vårdtid.';}
+  });
+  const W=620,H=170;let s='';
+  s+=`<rect x="10" y="10" width="${W-20}" height="56" rx="6" fill="var(--blood)" opacity=".18"/><text x="24" y="44" class="lbl">Kärllumen: Pc, πc (albumin)</text>`;
+  for(let x=20;x<W-20;x+=9)s+=`<path d="M${x} 66 q3 10 0 20" stroke="var(--isf)" stroke-width="1.6" fill="none"/>`;
+  s+=`<text x="${W-24}" y="82" text-anchor="end" class="lbls">glykokalyx (πg lågt under lagret)</text>`;
+  s+=`<rect x="10" y="88" width="${W-20}" height="12" fill="var(--plasma)" opacity=".6"/><text x="${W-24}" y="98" text-anchor="end" class="lbls" style="fill:var(--ink)">endotel</text>`;
+  s+=`<rect x="10" y="100" width="${W-20}" height="56" rx="6" fill="var(--isf)" opacity=".14"/><text x="24" y="134" class="lbl">Interstitium: Pi, πi → lymfa</text>`;
+  [140,300,460].forEach(x=>s+=`<path d="M${x} 52 L${x} 120 m-5 -7 l5 7 l5 -7" stroke="var(--ink)" stroke-width="1.8" fill="none"/>`);
+  s+=`<text x="${310}" y="${160}" text-anchor="middle" class="lbls">Nettoflöde utåt längs hela kapillären; återflöde sker via lymfan</text>`;
+  byId('gx-fig').innerHTML=svg(W,H+6,s,'Glykokalyx och reviderad Starling');
+})();
+
+/* ============ 6.2 Simulator ============ */
+const SIM={};
+function simReset(){
+  Object.assign(SIM,{t:0,ebv:5600,bv:4600,hb:132,fib:2.7,plt:230,fac:90,ca:1.15,temp:35.8,lak:3.4,txa:false,txaT:null,warm:false,norad:false,
+    cryst:1000,alb:0,rbc:0,ffp:0,pltU:0,fibG:0,caG:0,loss:1400,stepProd:0,stepL:0,map:0,hr:0,spo2:98,lowMap:0,done:false,collapse:false,
+    pending:[],labs:{},field:'Kirurgen öppnar buken. Blod i hela bukhålan.',hist:{minFib:2.7,minCa:1.15,minTemp:35.8,minHb:132,highMap:0,over:0,maxLak:3.4},log:[],mapH:[],hrH:[]});
+  simHemo();SIM.mapH=[SIM.map];SIM.hrH=[SIM.hr];
+  simLog('35-årig man, 80 kg, trubbigt buktrauma. Fått 1000 ml Ringer-acetat prehospitalt. Laparotomi startar.',true);
+  simRender();
+}
+function simLog(t,ev){SIM.log.unshift({t:SIM.t*5,txt:t,ev:!!ev});}
+function simMix(vol,c){const nb=SIM.bv+vol;['hb','fib','plt','fac'].forEach(k=>{SIM[k]=(SIM[k]*SIM.bv+(c[k]||0)*vol)/nb;});SIM.bv=nb;}
+function simHemo(){
+  const d=(SIM.ebv-SIM.bv)/SIM.ebv;
+  SIM.map=clamp(84-125*Math.max(0,d-.05)+(SIM.norad?14:0)-(SIM.ca<.95?8:0)-(SIM.temp<34.5?4:0)+(d<-.05?6:0),25,118);
+  SIM.hr=clamp(80+175*Math.max(0,d)-(SIM.norad?4:0)+(SIM.hb<60?10:0),48,175);
+  SIM.spo2=clamp(98-(d<-.1?(-d-.1)*90:0),80,99);
+  SIM.d=d;
+}
+const ACTS=[
+  {h:'Vätska'},
+  {id:'ringer',n:'Ringer-acetat 500 ml',s:'Kristalloid',f:()=>{simMix(200,{});SIM.cryst+=500;SIM.stepL+=.5;return 'Ringer-acetat 500 ml';}},
+  {id:'alb',n:'Albumin 5 % 500 ml',s:'Kolloid',f:()=>{simMix(400,{});SIM.alb+=500;SIM.stepL+=.5;return 'Albumin 5 % 500 ml';}},
+  {h:'Blodprodukter'},
+  {id:'rbc',n:'Erytrocyter 1 E',s:'~280 ml',f:()=>{simMix(280,{hb:200});SIM.rbc++;SIM.stepProd++;SIM.stepL+=.28;return 'Erytrocyter 1 E';}},
+  {id:'ffp',n:'Plasma 1 E',s:'~270 ml',f:()=>{simMix(270,{fib:2.4,fac:90});SIM.ffp++;SIM.stepProd++;SIM.stepL+=.27;return 'Plasma 1 E';}},
+  {id:'plt',n:'Trombocyter 1 dos',s:'Vuxendos',f:()=>{simMix(300,{plt:830,fib:.6,fac:30});SIM.pltU++;SIM.stepProd+=.5;SIM.stepL+=.3;return 'Trombocyter 1 vuxendos';}},
+  {h:'Läkemedel'},
+  {id:'fib',n:'Fibrinogen 2 g',s:'Koncentrat',f:()=>{simMix(100,{fib:20});SIM.fibG+=2;return 'Fibrinogenkoncentrat 2 g';}},
+  {id:'txa',n:'Tranexamsyra 1 g',s:'Antifibrinolys',f:()=>{if(SIM.txa)return null;SIM.txa=true;SIM.txaT=SIM.t;return 'Tranexamsyra 1 g iv';}},
+  {id:'ca',n:'Kalcium iv',s:'Ca²⁺ +0,15',f:()=>{SIM.ca+=.15;SIM.caG++;return 'Kalcium iv';}},
+  {id:'norad',n:'Noradrenalin',s:'Av/på',tog:1,f:()=>{SIM.norad=!SIM.norad;return SIM.norad?'Noradrenalininfusion startad':'Noradrenalin avslutad';}},
+  {id:'warm',n:'Aktiv värmning',s:'Varmluft + vätskevärmare',tog:1,f:()=>{SIM.warm=!SIM.warm;return SIM.warm?'Aktiv värmning startad':'Värmning avslutad';}},
+  {h:'Prover'},
+  {id:'gas',n:'Blodgas',s:'Svar direkt',f:()=>{simLab('gas',0);return 'Blodgas tagen';}},
+  {id:'rotem',n:'ROTEM',s:'Svar om 10 min',f:()=>{simLab('rotem',2);return 'ROTEM skickad';}},
+  {id:'koag',n:'Koagulationsprover',s:'Svar om 30–45 min',f:()=>{simLab('koag',7);return 'PK, APTT, fibrinogen, TPK skickade';}}
+];
+function simSnap(){const S=SIM;return{hb:S.hb,lak:S.lak,ca:S.ca,ph:7.4-.032*(S.lak-1)-(S.temp<35?.02:0),be:-(S.lak-1)*1.15,
+  exct:Math.round(58+Math.max(0,75-S.fac)*2.1+(S.temp<35?8:0)),exa10:Math.round(clamp(10+S.fib*5.2+S.plt*.1,8,66)),fa10:Math.round(clamp(S.fib*5.2-1,1,28)),ml:S.txa?4:22,
+  inr:1+Math.max(0,100-S.fac)*.013,aptt:Math.round(30+Math.max(0,100-S.fac)*.45),fib:S.fib,plt:S.plt,t:S.t*5};}
+function simLab(type,delay){SIM.pending.push({type,ready:SIM.t+delay,snap:simSnap(),ordered:SIM.t*5});simLabsCheck();}
+function simLabsCheck(){SIM.pending=SIM.pending.filter(p=>{if(p.ready<=SIM.t){SIM.labs[p.type]=p;return false;}return true;});}
+function simStep(){
+  const S=SIM;if(S.done)return;
+  const surg=S.t<6?330:S.t<7?140:35;
+  const mapF=S.map>78?1+(S.map-78)/32:(S.map<55?.8:1);
+  let coag=0;
+  if(S.fib<2)coag+=(2-S.fib)/2*1.3;
+  if(S.plt<80)coag+=(80-S.plt)/80*.6;
+  if(S.fac<50)coag+=(50-S.fac)/50*.8;
+  if(S.temp<35.5)coag+=(35.5-S.temp)*.3;
+  if(S.ca<1.05)coag+=(1.05-S.ca)*2.5;
+  if(!S.txa)coag+=.25;
+  const sb=Math.round(surg*mapF),cb=Math.round(170*coag),bleed=sb+cb;
+  if(S.map>80&&S.t<7)S.hist.highMap++;
+  S.bv-=bleed;S.loss+=bleed;
+  if((S.ebv-S.bv)/S.ebv>.15)simMix(50,{});
+  S.ca=S.ca-.03*S.stepProd;if(S.stepProd===0)S.ca=Math.min(1.2,S.ca+.012);
+  S.temp=S.warm?Math.min(37,S.temp+.08):S.temp-.1-.18*S.stepL;
+  simHemo();
+  if(S.map<60||S.d>.22||S.hb<62)S.lak+=.45+(S.map<50?.4:0);else S.lak=Math.max(1,S.lak-.35);
+  S.t++;S.stepProd=0;S.stepL=0;
+  simLabsCheck();
+  S.field=cb>180?'Diffust sipprande från alla sårytor och stickkanaler.':cb>90?'Det börjar sippra från sårkanterna.':(S.t<=6?'Kraftig blödning från mjälthilus.':'Torrt operationsfält.');
+  simLog(`Blödning ${bleed} ml (kirurgisk ${sb}, diffus ${cb}). ${S.field}`);
+  if(S.t===6)simLog('Kirurgen har klämt mjälthilus. Splenektomi pågår.',true);
+  if(S.t===7)simLog('Kirurgisk blödningskontroll uppnådd.',true);
+  const h=S.hist;h.minFib=Math.min(h.minFib,S.fib);h.minCa=Math.min(h.minCa,S.ca);h.minTemp=Math.min(h.minTemp,S.temp);h.minHb=Math.min(h.minHb,S.hb);h.maxLak=Math.max(h.maxLak,S.lak);if(S.d<-.1)h.over++;
+  if(S.d<-.1)simLog('SpO₂ sjunker, ökande luftvägstryck. Tecken på övervätskning.',true);
+  S.lowMap=S.map<45?S.lowMap+1:0;
+  S.mapH.push(S.map);S.hrH.push(S.hr);
+  if(S.lowMap>=2){S.done=true;S.collapse=true;simLog('Cirkulatorisk kollaps. HLR påbörjas.',true);}
+  else if(S.t>=14){S.done=true;simLog('Operationen avslutas. Patienten förs till IVA.',true);}
+  simRender();
+}
+function simRender(){
+  const S=SIM;if(!S.log)return;
+  const col=(x,lo,hi)=>x<lo||x>hi?'var(--map)':'var(--mon-ink)';
+  const spark=(arr,c,lo,hi)=>{const W=200,H=56;if(arr.length<2)return '';const pts=arr.map((y,i)=>[i/(Math.max(14,arr.length-1))*W,H-4-(clamp(y,lo,hi)-lo)/(hi-lo)*(H-8)]);return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/></svg>`;};
+  byId('sim-mon').innerHTML=`<div class="mon-top"><span>Tid ${S.t*5} min av 70</span><span>Blodförlust ${fmt(S.loss)} ml</span><span>${S.norad?'NA ● ':''}${S.warm?'VÄRME ●':''}</span></div>
+   <div class="mon-grid">
+    <div class="mv"><small>PULS</small><b style="color:var(--hr)">${Math.round(S.hr)}</b>${spark(S.hrH,'#4BD67F',40,180)}</div>
+    <div class="mv"><small>MAP mmHg</small><b style="color:var(--map)">${Math.round(S.map)}</b>${spark(S.mapH,'#FF6B6B',20,120)}</div>
+    <div class="mv"><small>SpO₂ %</small><b style="color:var(--spo2)">${Math.round(S.spo2)}</b></div>
+    <div class="mv"><small>TEMP °C</small><b style="color:${S.temp<35?'var(--map)':'var(--tmp)'}">${fmt(S.temp,1)}</b></div>
+   </div>
+   <div class="mon-field">${S.field}</div>
+   <div class="mon-top"><span>Kristalloid ${fmt(S.cryst)} ml</span><span>Alb ${fmt(S.alb)}</span><span>Ery ${S.rbc} · Plasma ${S.ffp} · Tc ${S.pltU}</span><span>Fib ${S.fibG} g · Ca ${S.caG} · TXA ${S.txa?'✓':'–'}</span></div>`;
+  let a='';ACTS.forEach(x=>{if(x.h){a+=`<div class="acthead">${x.h}</div>`;return;}
+    const on=(x.id==='norad'&&S.norad)||(x.id==='warm'&&S.warm)||(x.id==='txa'&&S.txa);
+    a+=`<button class="act${on?' on':''}" data-a="${x.id}" ${S.done||(x.id==='txa'&&S.txa)?'disabled':''}><span>${x.n}</span><small>${x.id==='txa'&&S.txa?'Given':x.s}</small></button>`;});
+  byId('sim-acts').innerHTML=a;
+  byId('sim-step').disabled=S.done;
+  const L=S.labs,st=(val,lo,hi,txt)=>`<span style="color:${val<lo||val>hi?'var(--crit)':'inherit'}">${txt}</span>`;
+  let lb='';
+  if(L.gas){const g=L.gas.snap;lb+=`<div class="lab"><b>Blodgas, tagen ${L.gas.ordered} min</b><div class="kv">${st(g.hb,80,170,'Hb '+fmt(g.hb))}${st(g.ph,7.3,7.5,'pH '+fmt(g.ph,2))}${st(g.be,-4,4,'BE '+fmt(g.be,1))}${st(g.lak,0,2,'Laktat '+fmt(g.lak,1))}${st(g.ca,1.1,1.35,'Ca²⁺ '+fmt(g.ca,2))}</div></div>`;}
+  if(L.rotem){const g=L.rotem.snap;lb+=`<div class="lab"><b>ROTEM, tagen ${L.rotem.ordered} min</b><div class="kv">${st(g.exct,0,80,'EXTEM CT '+g.exct+' s')}${st(g.exa10,43,70,'EXTEM A10 '+g.exa10)}${st(g.fa10,7,30,'FIBTEM A10 '+g.fa10)}${st(g.ml,0,15,'ML '+g.ml+' %')}</div></div>`;}
+  if(L.koag){const g=L.koag.snap;lb+=`<div class="lab"><b>Koagulationsprover, tagna ${L.koag.ordered} min</b><div class="kv">${st(g.inr,0,1.4,'PK(INR) '+fmt(g.inr,1))}${st(g.aptt,0,42,'APTT '+g.aptt+' s')}${st(g.fib,1.5,5,'Fibrinogen '+fmt(g.fib,1))}${st(g.plt,100,450,'TPK '+fmt(g.plt))}</div></div>`;}
+  S.pending.forEach(p=>lb+=`<div class="lab" style="color:var(--muted)">${{rotem:'ROTEM',koag:'Koagulationsprover',gas:'Blodgas'}[p.type]} (tagen ${p.ordered} min): svar om ${(p.ready-S.t)*5} min…</div>`);
+  if(!lb)lb='<div class="lab" style="color:var(--muted)">Inga provsvar ännu. Ta en blodgas för att se Hb, laktat och kalcium.</div>';
+  byId('sim-labs').innerHTML=lb;
+  byId('sim-log').innerHTML=S.log.map(l=>`<li class="${l.ev?'ev':''}"><b>${l.t} min</b><span>${l.txt}</span></li>`).join('');
+  const sum=byId('sim-sum');
+  if(S.done){sum.hidden=false;
+    const F=[],ok=(b,t)=>F.push([b,t]);
+    ok(S.txa&&S.txaT<=2,S.txa&&S.txaT<=2?'Tranexamsyra gavs tidigt. Det minskar dödligheten vid traumatisk blödning.':S.txa?'Tranexamsyra gavs, men sent. Ge den så tidigt som möjligt, helst inom första timmen och senast inom 3 h.':'Ingen tranexamsyra. Trauma ger ofta hyperfibrinolys (syns som hög ML i ROTEM).');
+    ok(S.cryst<=2000,S.cryst<=2000?`Kristalloidmängden hölls nere (${fmt(S.cryst)} ml inklusive prehospitalt).`:`${fmt(S.cryst)} ml kristalloid. Stora mängder späder ut koagulationsfaktorer och fibrinogen, kyler och ger ödem.`);
+    if(S.rbc>=4)ok(S.ffp/S.rbc>=.6,S.ffp/S.rbc>=.6?`Bra plasmakvot (${S.ffp} plasma : ${S.rbc} erytrocyter).`:`Låg plasmakvot (${S.ffp} plasma : ${S.rbc} erytrocyter). Vid massiv blödning: sikta på ungefär 1:1.`);
+    ok(S.hist.minFib>=1.5,S.hist.minFib>=1.5?'Fibrinogen hölls över 1,5 g/L.':`Fibrinogen föll till ${fmt(S.hist.minFib,1)} g/L. Fibrinogen är den första faktorn som blir kritisk vid utspädning. Använd FIBTEM och fibrinogenkoncentrat.`);
+    ok(S.hist.minCa>=1.0,S.hist.minCa>=1.0?'Joniserat kalcium hölls rimligt.':`Ca²⁺ sjönk till ${fmt(S.hist.minCa,2)} mmol/L. Citrat i blodprodukterna binder kalcium. Följ blodgas och ge kalcium.`);
+    ok(S.hist.minTemp>=35,S.hist.minTemp>=35?`Temperaturen hölls (lägst ${fmt(S.hist.minTemp,1)} °C).`:`Temperaturen sjönk till ${fmt(S.hist.minTemp,1)} °C. Hypotermi försämrar koagulationen. Starta värmning tidigt.`);
+    ok(S.hist.highMap<2,S.hist.highMap<2?'Permissiv hypotension före blödningskontroll.':'MAP låg över 80 under okontrollerad blödning. Högre tryck ökar blödningen. Sikta på MAP 50–60 tills kirurgen har kontroll (inte vid skallskada).');
+    ok(S.hist.over===0,S.hist.over===0?'Ingen övervätskning.':'Patienten blev övervätskad, med påverkan på lungorna. Ge vätska efter behov och respons.');
+    ok(S.hist.minHb>=65,S.hist.minHb>=65?`Hb hölls över 65 g/L (lägst ${fmt(S.hist.minHb)}).`:`Hb sjönk till ${fmt(S.hist.minHb)} g/L. Vid pågående blödning behöver erytrocyter ges i förväg, eftersom Hb släpar efter.`);
+    ok(!!(S.labs.rotem||S.pending.some(p=>p.type==='rotem')),S.labs.rotem?'Du använde ROTEM för målstyrd behandling.':'ROTEM användes inte. Standardproverna kom för sent för att styra behandlingen under det akuta förloppet.');
+    const good=F.filter(f=>f[0]).length;
+    sum.innerHTML=`<h2>${S.collapse?'Patienten fick cirkulatorisk kollaps':'Fallet avslutat'}</h2>
+     <div class="stats">${[['Total blödning',fmt(S.loss)+' ml',fmt(S.loss/S.ebv*100)+' % av blodvolymen'],['Slut-MAP',Math.round(S.map)+' mmHg',''],['Laktat',fmt(S.lak,1)+' mmol/L','högst '+fmt(S.hist.maxLak,1)],['Hb',fmt(S.hb)+' g/L',''],['Fibrinogen',fmt(S.fib,1)+' g/L',''],['Temp',fmt(S.temp,1)+' °C','']].map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('')}</div>
+     <p><b>${good} av ${F.length}</b> behandlingsprinciper uppfyllda.</p>
+     <div class="fbk">${F.map(f=>`<div><span style="color:${f[0]?'var(--ok)':'var(--crit)'};font-weight:700">${f[0]?'✓':'✗'}</span><span>${f[1]}</span></div>`).join('')}</div>
+     <div class="row"><button class="btn primary" id="sim-again">Spela igen</button></div>`;
+    byId('sim-again').addEventListener('click',()=>{simReset();window.scrollTo(0,byId('L-simulator').offsetTop);});
+  }else sum.hidden=true;
+}
+byId('sim-acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b||SIM.done)return;const a=ACTS.find(x=>x.id===b.dataset.a);const r=a.f();if(r)simLog(r,false);simHemo();simRender();});
+byId('sim-step').addEventListener('click',simStep);
+byId('sim-reset').addEventListener('click',simReset);
+simReset();
+
+/* ============ 6.3 Quiz ============ */
+(function(){
+  const Q=[
+    ['Hur stor andel av ECV är plasma?',['Hälften','En fjärdedel','En tiondel'],1,'ECV består av ¾ interstitiell vätska och ¼ plasma.'],
+    ['Du ger 1000 ml Ringer-acetat till en normovolem vaken patient. Hur mycket finns kvar intravasalt efter jämvikt?',['Ca 1000 ml','Ca 500 ml','Ca 250 ml'],2,'Kristalloid fördelas i hela ECV i proportion 1:3 mellan plasma och interstitium.'],
+    ['Vad är underhållsbehovet enligt 4–2–1 för en vuxen på 80 kg?',['80 ml/h','120 ml/h','160 ml/h'],1,'40 + 20 + 60 = 120 ml/h. Det motsvarar 2880 ml/dygn, mer än 25–30 ml/kg/dygn.'],
+    ['Vad gäller om fastedeficit hos en frisk patient efter nattfasta?',['Det ska ersättas med 50 % första timmen','Patienten är i praktiken normovolem','Det motsvarar ca 1 L blodvolym'],1,'Mätningar visar normal blodvolym efter nattfasta. Det är extra förluster som behöver ersättas.'],
+    ['Vilket påstående om postoperativ oliguri stämmer?',['Den betyder alltid hypovolemi','Den kan bero på stressutlöst ADH-insöndring','Den ska alltid behandlas med vätskebolus'],1,'Oliguri är vanligt postoperativt även hos normovolema. Värdera helheten.'],
+    ['Vilket test förutsäger vätskerespons även vid spontanandning och arytmi?',['CVP','PPV','Passiv benhöjning med mätning av slagvolym'],2,'PLR fungerar oberoende av andning och rytm, men kräver mätning av flöde (SV eller CO).'],
+    ['Vilken blödningsklass motsvarar 30–40 % förlust med sänkt blodtryck och förvirring?',['Klass II','Klass III','Klass IV'],1,'Klass III: blodtrycket sjunker, takykardi 120–140, förvirring.'],
+    ['Vad ger stora mängder NaCl 9 mg/ml?',['Hyperkloremisk metabol acidos','Respiratorisk alkalos','Hypernatremi med alkalos'],0,'Klorid sänker SID och därmed bikarbonatet.'],
+    ['Hur snabbt får kronisk hyponatremi korrigeras?',['Högst 8–10 mmol/L per 24 h','Högst 20 mmol/L per 24 h','Så snabbt som möjligt till 135'],0,'För snabb korrektion ger osmotiskt demyeliniseringssyndrom.'],
+    ['Vad behandlar du först vid K 7,0 med breddökat QRS?',['Insulin–glukos','Kalcium iv','Furosemid'],1,'Kalcium stabiliserar membranet inom minuter. Därefter flyttas kalium in i cellerna.'],
+    ['Varför sjunker joniserat kalcium vid massiv transfusion?',['Blodprodukterna saknar kalcium','Citrat binder kalcium','Hypotermi ökar utsöndringen'],1,'Citrat används som antikoagulans i blodpåsarna och binder Ca²⁺, särskilt om levern inte hinner metabolisera det.'],
+    ['Vilket prov påverkas typiskt INTE av trombocythämmare?',['Inget standardprov påverkas','APTT förlängs','PK(INR) stiger'],0,'PK, APTT, fibrinogen och TPK är normala. Det krävs trombocytfunktionstest.'],
+    ['ROTEM: INTEM CT 420 s, HEPTEM CT 190 s. Vad är tolkningen?',['Fibrinogenbrist','Heparineffekt','Hyperfibrinolys'],1,'Heparinas i HEPTEM tar bort heparineffekten och normaliserar CT.'],
+    ['Vilket MAP-mål gäller under okontrollerad traumatisk blödning utan skallskada?',['MAP 50–60 (systoliskt 80–90)','MAP > 80','MAP > 100'],0,'Permissiv hypotension minskar blödningen tills kirurgisk kontroll är uppnådd.']
+  ];
+  let ans={};
+  function render(){
+    byId('qz').innerHTML=Q.map((q,i)=>`<div class="check" style="border-style:solid;border-color:var(--line)"><p style="font-weight:600"><span class="mono" style="color:var(--accent)">${i+1}.</span> ${q[0]}</p><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-j="${j}" class="${ans[i]!==undefined?(j===q[2]?'right':(j===ans[i]?'wrong':'')):''}">${o}</button>`).join('')}</div><p class="fb ${ans[i]===undefined?'':ans[i]===q[2]?'good':'bad'}">${ans[i]===undefined?'':(ans[i]===q[2]?'Rätt. ':'Fel. ')+q[3]}</p></div>`).join('');
+    const n=Object.keys(ans).length,c=Object.entries(ans).filter(([i,j])=>Q[i][2]===j).length;
+    byId('qz-score').innerHTML=`Resultat: <b>${c}</b> rätt av ${n} besvarade (${Q.length} frågor)${n===Q.length?(c>=12?' · Utmärkt!':c>=9?' · Godkänt':' · Repetera lektionerna och försök igen'):''}`;
+  }
+  byId('qz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q;if(ans[i]!==undefined)return;ans[i]=+b.dataset.j;render();});
+  byId('qz-reset').addEventListener('click',()=>{ans={};render();});
+  render();
+})();
+
+/* ============ Start ============ */
+buildFoots();
+window.addEventListener('hashchange',route);
+route();
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body></html>

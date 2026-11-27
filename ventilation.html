@@ -1,0 +1,1082 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Respiration och ventilator</title>
+<meta name="theme-color" content="#0A746F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anestesiskolan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: kursplan i sidopanel, en lektion i taget. Färger kodar vätskerum: ICV blå, interstitium grön, plasma bärnsten, blod röd. */
+:root{
+  --bg:#F2F6F6; --surface:#FFFFFF; --surface2:#E8EFEF; --ink:#13262A; --muted:#536A6E; --line:#D2DEDF;
+  --accent:#0A746F; --accent-ink:#FFFFFF; --accent-soft:#D6EDEA;
+  --icv:#3462A8; --isf:#2C977B; --plasma:#C48E0C; --blood:#B0322A;
+  --ok:#2A814C; --warn:#A86400; --crit:#BC3127;
+  --ok-soft:#E0F1E6; --warn-soft:#FAEED8; --crit-soft:#F8E0DD;
+  --mon:#0D191B; --mon2:#152427; --mon-ink:#D4EEEA; --mon-dim:#7E9A9C;
+  --hr:#4BD67F; --map:#FF6B6B; --spo2:#5CC8F0; --tmp:#F2D36B;
+  --f-display:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:600;margin-top:.4rem}
+h3{font-size:1.02rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.mono,output,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+
+.app{display:grid;grid-template-columns:292px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;overflow:auto;background:var(--surface);border-right:1px solid var(--line);padding:22px 16px 40px}
+.brand{display:flex;gap:10px;align-items:center;text-decoration:none;color:var(--ink);margin-bottom:18px}
+.brand svg{flex:none}
+.brand b{font-family:var(--f-display);font-size:1.02rem;line-height:1.15;display:block}
+.brand small{color:var(--muted);font-size:.8rem}
+.prog{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden;margin:4px 0 4px}
+.prog i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.progtxt{font-size:.8rem;color:var(--muted);margin-bottom:14px}
+.lvl{margin-top:14px}
+.lvl-h{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;gap:8px;align-items:center;margin-bottom:4px}
+.lvl-h span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--surface2);color:var(--ink);font-family:var(--f-mono);font-size:.7rem;letter-spacing:0}
+.navlink{display:flex;align-items:center;gap:8px;padding:6px 8px 6px 28px;border-radius:7px;text-decoration:none;color:var(--ink);font-size:.95rem;line-height:1.3;position:relative}
+.navlink:hover{background:var(--surface2)}
+.navlink.on{background:var(--accent-soft);font-weight:600}
+.navlink::before{content:"";position:absolute;left:10px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;border:1.5px solid var(--line)}
+.navlink.done::before{background:var(--accent);border-color:var(--accent)}
+
+.topbar{display:none;position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--surface);border-bottom:1px solid var(--line);padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));align-items:center;gap:12px}
+.topbar b{font-family:var(--f-display);font-size:.98rem}
+.menubtn{border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:6px 12px;cursor:pointer}
+.scrim{display:none}
+main{padding-block:30px 90px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.wrap{max-width:920px;margin:0 auto;display:grid;gap:22px}
+@media (max-width:900px){
+  body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:25;background:var(--surface)}
+  .app{grid-template-columns:1fr}
+  .topbar{display:flex}
+  .side{position:fixed;left:0;top:0;bottom:0;width:min(320px,88vw);z-index:40;transform:translateX(-102%);transition:transform .22s;padding-top:calc(22px + env(safe-area-inset-top,0px));padding-left:max(16px,env(safe-area-inset-left,0px))}
+  .nav-open .side{transform:none;box-shadow:0 0 40px rgba(0,0,0,.25)}
+  .nav-open .scrim{display:block;position:fixed;inset:0;z-index:35;background:rgba(0,0,0,.3)}
+}
+
+.lesson{display:grid;gap:20px}
+.eyebrow{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.lead{font-size:1.12rem;color:var(--ink);max-width:68ch}
+.prose{display:grid;gap:10px;max-width:70ch}
+.prose ul,.prose ol{margin:0;padding-left:1.2em;display:grid;gap:4px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:16px;min-width:0}
+.card > h2{margin:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.note{padding:14px 16px;border-radius:var(--r);background:var(--surface2);display:grid;gap:6px;align-content:start}
+.note p,.note li{font-size:.96rem}
+.note ul{margin:0;padding-left:1.1em}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:.98rem}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.crit{border-color:var(--crit);background:var(--crit-soft)}
+.callout b{font-weight:700}
+
+.ctrls{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 20px}
+.ctrl{display:grid;gap:4px;min-width:0}
+.ctrl label{font-size:.88rem;color:var(--muted);display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.ctrl label output{color:var(--ink);font-weight:600;font-size:.88rem}
+input[type=range]{width:100%;accent-color:var(--accent);height:24px}
+select,input[type=number]{font:inherit;font-size:.95rem;padding:7px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);width:100%}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.btn{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:.92rem;line-height:1.3}
+.seg button:hover,.btn:hover{border-color:var(--accent)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:10px 12px;border-radius:8px;background:var(--surface2);display:grid;gap:2px;min-width:0}
+.stat small{font-size:.76rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.stat b{font-family:var(--f-mono);font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.stat i{font-style:normal;font-size:.8rem;color:var(--muted)}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:baseline}
+
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.8rem;font-weight:700;letter-spacing:.02em;white-space:nowrap}
+.pill.ok{background:var(--ok-soft);color:var(--ok)}
+.pill.warn{background:var(--warn-soft);color:var(--warn)}
+.pill.crit{background:var(--crit-soft);color:var(--crit)}
+.pill.neu{background:var(--surface2);color:var(--muted)}
+
+.fig{width:100%;overflow-x:auto}
+.fig svg{display:block;width:100%;height:auto;min-width:300px}
+svg .grid{stroke:var(--line);stroke-width:1}
+svg .axis{stroke:var(--muted);stroke-width:1}
+svg .tick{fill:var(--muted);font:11px var(--f-mono)}
+svg .axlab{fill:var(--muted);font:600 11.5px var(--f-body)}
+svg .lbl{fill:var(--ink);font:600 12.5px var(--f-body)}
+svg .lbls{fill:var(--muted);font:12px var(--f-body)}
+svg .lblm{fill:var(--ink);font:600 12px var(--f-mono)}
+
+.tbl{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--r)}
+table{border-collapse:collapse;width:100%;font-size:.9rem;min-width:520px}
+th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:.76rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--surface2);font-weight:700}
+tr:last-child td{border-bottom:0}
+td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr.hl td{background:var(--accent-soft)}
+tr.ref td{color:var(--muted);font-style:italic}
+
+.check{border:1px dashed var(--accent);border-radius:var(--r);padding:16px;display:grid;gap:10px;background:var(--surface)}
+.check .q{font-weight:600}
+.check .q::before{content:"Kontrollfråga";display:block;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--accent);margin-bottom:4px}
+.opts{display:grid;gap:6px}
+.opts button{text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opts button:hover{border-color:var(--accent)}
+.opts button.right{background:var(--ok-soft);border-color:var(--ok)}
+.opts button.wrong{background:var(--crit-soft);border-color:var(--crit)}
+.fb{font-size:.95rem}
+.fb.good{color:var(--ok)} .fb.bad{color:var(--crit)}
+
+.lesson-foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding-top:18px}
+.lesson-foot .row{gap:10px}
+
+/* Hem */
+.hero{display:grid;gap:14px;padding:6px 0 4px}
+.hero h1{font-size:clamp(2rem,4.6vw,3rem);letter-spacing:-.02em;max-width:18ch}
+.hero p{max-width:62ch;font-size:1.1rem;color:var(--muted)}
+.levels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.lvlcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:grid;gap:8px;align-content:start}
+.lvlcard .n{font-family:var(--f-mono);font-size:.78rem;color:var(--accent);font-weight:600;letter-spacing:.05em}
+.lvlcard ul{list-style:none;margin:0;padding:0;display:grid;gap:3px}
+.lvlcard a{text-decoration:none;color:var(--ink);font-size:.95rem}
+.lvlcard a:hover{color:var(--accent);text-decoration:underline}
+.lvlcard a.done::after{content:" ✓";color:var(--accent);font-weight:700}
+.ladder{display:flex;gap:4px;align-items:flex-end;height:40px}
+.ladder i{flex:1;background:var(--accent-soft);border-radius:3px 3px 0 0}
+.ladder i.f{background:var(--accent)}
+.disc{font-size:.86rem;color:var(--muted);max-width:75ch}
+
+/* Tecken-rutnät */
+.signs{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.sign{border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:12px 14px;text-align:left;cursor:pointer;display:grid;gap:6px;align-content:start}
+.sign:hover{border-color:var(--accent)}
+.sign h3{font-size:.98rem;display:flex;justify-content:space-between;gap:8px}
+.sign h3::after{content:"+";color:var(--accent);font-family:var(--f-mono)}
+.sign[aria-expanded="true"] h3::after{content:"–"}
+.sign .more{display:none;font-size:.9rem;color:var(--ink)}
+.sign[aria-expanded="true"] .more{display:grid;gap:4px}
+.sign .more em{font-style:normal;color:var(--warn);font-weight:600}
+
+.case{border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:grid;gap:10px;background:var(--surface)}
+.case .v{font-size:.95rem}
+
+/* Flöde */
+.flow{display:grid;gap:8px;justify-items:center;text-align:center}
+.flow .box{border:1.5px solid var(--accent);border-radius:9px;padding:8px 14px;background:var(--surface);max-width:420px;font-size:.93rem}
+.flow .box.q{border-style:dashed}
+.flow .arr{color:var(--muted);font-family:var(--f-mono);font-size:.85rem}
+.flow .split{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;max-width:560px}
+
+/* Simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.sim{grid-template-columns:1fr}}
+.monitor{background:var(--mon);color:var(--mon-ink);border-radius:12px;padding:14px;display:grid;gap:10px;font-family:var(--f-mono)}
+.mon-top{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mon-dim);gap:8px;flex-wrap:wrap}
+.mon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mv{background:var(--mon2);border-radius:8px;padding:8px 10px;display:grid}
+.mv small{font-size:.7rem;letter-spacing:.08em;color:var(--mon-dim)}
+.mv b{font-size:1.9rem;line-height:1.1;font-weight:600}
+.mv span{font-size:.72rem;color:var(--mon-dim)}
+.mon-field{font-family:var(--f-body);font-size:.9rem;background:var(--mon2);border-radius:8px;padding:8px 10px;color:var(--mon-ink)}
+.spark{width:100%;height:56px;display:block}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.act{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 9px;text-align:left;cursor:pointer;display:grid;gap:1px;font-size:.88rem;line-height:1.25}
+.act small{color:var(--muted);font-size:.76rem}
+.act:hover{border-color:var(--accent)}
+.act.on{background:var(--accent-soft);border-color:var(--accent)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.acthead{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;grid-column:1/-1;margin-top:4px}
+.labs{display:grid;gap:8px}
+.lab{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;display:grid;gap:4px;background:var(--surface)}
+.lab .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--f-mono);font-size:.84rem}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:280px;overflow:auto;font-size:.88rem;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:6px}
+.log li b{font-family:var(--f-mono);color:var(--muted);font-weight:600}
+.log li.ev span{font-weight:600}
+.fbk{display:grid;gap:6px}
+.fbk div{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:.95rem}
+
+.qz{display:grid;gap:14px}
+.score{font-family:var(--f-mono);font-size:1.1rem}
+
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+.home{display:inline-flex;align-items:center;gap:6px;font-size:.88rem;color:var(--muted);text-decoration:none;margin-bottom:14px}
+.home:hover{color:var(--accent)}
+.topbar .home{margin:0;font-size:1.25rem;color:var(--ink);line-height:1}
+.cases2{display:flex;flex-wrap:wrap;gap:8px}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="topbar"><a class="home" href="./" aria-label="Till Anestesiskolan">⌂</a><button class="menubtn" id="menubtn" aria-label="Öppna innehåll">☰ Innehåll</button><b>Respiration och ventilator</b></div>
+<div class="app">
+<aside class="side" id="side">
+  <a class="home" href="./">← Anestesiskolan</a>
+  <a class="brand" href="#start">
+    <svg width="34" height="40" viewBox="0 0 34 40" aria-hidden="true"><path d="M17 3v13" stroke="var(--accent)" stroke-width="2.4" fill="none"/><path d="M17 15c-3 0-5 1-7 4-3 5-6 11-6 15 0 3 3 4 6 3 3-1 5-3 6-6l1-6" stroke="var(--accent)" stroke-width="2.4" fill="none"/><path d="M17 15c3 0 5 1 7 4 3 5 6 11 6 15 0 3-3 4-6 3-3-1-5-3-6-6l-1-6" stroke="var(--accent)" stroke-width="2.4" fill="var(--accent)" fill-opacity=".25"/></svg>
+    <span><b>Respiration och ventilator</b><small>Från FRC till lungskyddande ventilation</small></span>
+  </a>
+  <div class="prog"><i id="progbar"></i></div>
+  <div class="progtxt" id="progtxt"></div>
+  <nav id="nav"></nav>
+</aside>
+
+<main><div class="wrap" id="content">
+
+<!-- ======================= START ======================= -->
+<section class="lesson" id="L-start">
+  <div class="hero">
+    <p class="eyebrow">Anestesi · respiration · ventilator</p>
+    <h1>Respirationsfysiologi och ventilatorn</h1>
+    <p>Kursen börjar i lungans volymer och gasutbyte, går via andningsmekanik och slutar vid ventilatorn: moder, PEEP, lungskyddande ventilation och felsökning. Varje lektion har reglage att dra i och en kontrollfråga. Teorin kopplar till ventilationsfallen i Fallsimulatorn.</p>
+    <div class="row"><a class="btn primary" href="#frc" style="text-decoration:none">Börja med grunderna</a><a class="btn" href="fall.html" style="text-decoration:none">Till ventilationsfallen</a></div>
+  </div>
+  <div class="levels" id="levelcards"></div>
+  <div class="callout warn"><b>Utbildningsmaterial.</b> Modellerna är förenklade för att visa principer, och siffrorna är ungefärliga. Följ lokala PM och gör alltid en individuell bedömning.</div>
+</section>
+
+<!-- ======================= 1.1 FRC ======================= -->
+<section class="lesson" id="L-frc" hidden>
+  <p class="eyebrow">Nivå 1 · Respirationsfysiologi</p>
+  <h1>Lungvolymer, FRC och closing capacity</h1>
+  <p class="lead">FRC (funktionell residualkapacitet) är luften som finns kvar i lungan efter en normal utandning. Den är patientens syrgasförråd under apné och avgör om små luftvägar håller sig öppna. Ändra patient och läge och se vad som händer.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="fr-age">Ålder <output id="fr-age-o"></output></label><input type="range" id="fr-age" min="20" max="90" value="30"></div>
+      <div class="ctrl"><label for="fr-bmi">BMI <output id="fr-bmi-o"></output></label><input type="range" id="fr-bmi" min="18" max="55" value="23"></div>
+      <div class="ctrl"><label for="fr-pos">Läge</label><select id="fr-pos"><option value="sta">Stående</option><option value="sit">Sittande</option><option value="rygg" selected>Ryggläge</option><option value="trend">Trendelenburg</option></select></div>
+      <div class="ctrl"><label for="fr-ga" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="fr-ga"> Sövd och relaxerad</label></div>
+    </div>
+    <div class="fig" id="fr-fig"></div>
+    <div class="stats" id="fr-stats"></div>
+    <div id="fr-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Vad minskar FRC?</h3><ul><li>Ryggläge: ungefär 0,8 L mindre än stående, eftersom bukinnehållet trycker upp diafragman</li><li>Narkos: ytterligare ca 20 %, när muskeltonus i diafragman och bröstkorgen försvinner</li><li>Fetma, graviditet, pneumoperitoneum och Trendelenburg</li></ul></div>
+    <div class="note"><h3>Closing capacity (CC)</h3><p>CC är den lungvolym där små luftvägar i de nedre lungdelarna börjar stängas. CC stiger med åldern. Hos en frisk person i ryggläge passerar CC FRC vid ungefär 45 års ålder, och i stående vid ungefär 65.</p></div>
+    <div class="note"><h3>När CC överstiger FRC</h3><p>Då stängs luftvägar under delar av varje andetag. De lungdelarna får blod men ingen ventilation, vilket ger låg V/Q, shunt och atelektas. Det är en av förklaringarna till att äldre och feta desaturerar snabbare.</p></div>
+    <div class="note"><h3>Atelektas vid narkos</h3><p>Nästan alla som sövs får atelektaser i de nedre lungdelarna inom några minuter. Det visades med datortomografi av Hedenstierna och medarbetare i Uppsala. Hög FiO₂ vid induktionen påskyndar det (absorptionsatelektas).</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Ryggläge och narkos minskar FRC, medan CC inte ändras av läget." data-w="Inte riktigt. Det är FRC som minskar i ryggläge och under narkos. CC beror främst på ålder.">
+    <p class="q">En 60-åring sövs i ryggläge. Varför stängs små luftvägar under tidalandningen?</p>
+    <div class="opts"><button>CC sjunker under narkos</button><button data-ok>FRC sjunker under CC</button><button>Tidalvolymen blir större</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.2 PREOX ======================= -->
+<section class="lesson" id="L-preox" hidden>
+  <p class="eyebrow">Nivå 1 · Respirationsfysiologi</p>
+  <h1>Preoxygenering och säker apnétid</h1>
+  <p class="lead">Under apné lever patienten på syrgasen i FRC och i blodet. Preoxygenering byter ut kvävet i FRC mot syrgas. Då räcker förrådet många gånger längre. Välj patient och se hur lång tid det tar innan saturationen faller under 90 %.</p>
+  <div class="card">
+    <div class="seg" id="po-pat"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label>Preoxygenering</label><div class="seg" id="po-pre"><button data-p="air">Rumsluft</button><button data-p="part">Ofullständig (FeO₂ 0,6)</button><button data-p="full" class="on">3 min FiO₂ 1,0 (FeO₂ 0,9)</button></div></div>
+      <div class="ctrl"><label for="po-apo" style="justify-content:flex-start;gap:8px"><input type="checkbox" id="po-apo"> Apnoisk oxygenering (högflödesgrimma, öppen luftväg)</label></div>
+    </div>
+    <div class="fig" id="po-fig"></div>
+    <div class="stats" id="po-stats"></div>
+    <div id="po-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Räkna själv</h3><p class="mono" style="font-size:.9rem">Användbar O₂ ≈ FRC × (FAO₂ − 0,10) + blodets förråd</p><p class="mono" style="font-size:.9rem">Tid ≈ användbar O₂ / VO₂</p><p>Med FRC 2,4 L, FAO₂ 0,87 och VO₂ 250 ml/min räcker förrådet ungefär 8 minuter. Med rumsluft (FAO₂ 0,13) räcker det ungefär en minut.</p></div>
+    <div class="note"><h3>God preoxygenering</h3><ul><li>Tät mask, 3 minuters lugn andning eller 8 djupa andetag med FiO₂ 1,0</li><li>Mål: utandad syrgas (FeO₂) minst 0,9</li><li>Höjd huvudända eller omvänd Trendelenburg ökar FRC</li><li>CPAP eller PEEP vid fetma</li></ul></div>
+    <div class="note"><h3>Apnoisk oxygenering</h3><p>Under apné tas mer O₂ upp ur alveolerna än det CO₂ som avges. Det skapar ett litet undertryck som drar in syrgas genom en öppen luftväg. Med näsgrimma kan apnétiden förlängas kraftigt. Då blir koldioxiden den begränsande faktorn: PaCO₂ stiger ungefär 0,4 kPa per minut.</p></div>
+    <div class="note"><h3>Varför desaturerar vissa så fort?</h3><p>Liten FRC (fetma, graviditet, barn) ger litet förråd. Hög syrgasförbrukning (barn, sepsis, graviditet, feber) tömmer det snabbare. Hos barn är båda faktorerna ogynnsamma.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Kvävet i FRC byts mot syrgas, så förrådet blir ungefär sju gånger större." data-w="Inte riktigt. Det viktiga är att FRC fylls med syrgas i stället för kväve. Blodets förråd ökar bara lite.">
+    <p class="q">Vad är den viktigaste effekten av preoxygenering?</p>
+    <div class="opts"><button>Hb binder mer syrgas</button><button data-ok>FRC fylls med syrgas i stället för kväve</button><button>Syrgasförbrukningen minskar</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.3 GASUTBYTE ======================= -->
+<section class="lesson" id="L-gas" hidden>
+  <p class="eyebrow">Nivå 1 · Respirationsfysiologi</p>
+  <h1>Alveolgasekvationen, shunt och V/Q</h1>
+  <p class="lead">Alveolgasekvationen anger hur mycket syrgas som finns i alveolerna. Jämför med uppmätt PaO₂ så ser du hur stort gasutbytesproblemet är.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="ga-fio2">FiO₂ <output id="ga-fio2-o"></output></label><input type="range" id="ga-fio2" min="21" max="100" value="40"></div>
+      <div class="ctrl"><label for="ga-co2">PaCO₂ <output id="ga-co2-o"></output></label><input type="range" id="ga-co2" min="3" max="12" step="0.1" value="5.3"></div>
+      <div class="ctrl"><label for="ga-pao2">Uppmätt PaO₂ <output id="ga-pao2-o"></output></label><input type="range" id="ga-pao2" min="4" max="70" step="0.5" value="18"></div>
+      <div class="ctrl"><label for="ga-age">Ålder <output id="ga-age-o"></output></label><input type="range" id="ga-age" min="20" max="90" value="50"></div>
+      <div class="ctrl"><label for="ga-alt">Höjd över havet</label><select id="ga-alt"><option value="101.3">Havsnivå (101,3 kPa)</option><option value="84.6">1500 m (84,6 kPa)</option><option value="70.1">3000 m (70,1 kPa)</option></select></div>
+    </div>
+    <p class="mono" style="font-size:.92rem">PAO₂ = FiO₂ × (Pb − 6,3) − PaCO₂ / 0,8</p>
+    <div class="stats" id="ga-stats"></div>
+    <div id="ga-res" class="callout"></div>
+  </div>
+  <div class="card">
+    <h2>Shunt svarar dåligt på syrgas</h2>
+    <p class="prose">Blod som passerar oventilerade alveoler (shunt) får aldrig kontakt med syrgasen, hur hög FiO₂ du än ger. Lungdelar med låg ventilation i förhållande till blodflödet (låg V/Q) svarar däremot bra. Kurvorna visar PaO₂ vid olika shuntfraktion (Hb 130 g/L, PaCO₂ 5,3 kPa).</p>
+    <div class="ctrls"><div class="ctrl"><label for="ga-sh">Din patients shunt <output id="ga-sh-o"></output></label><input type="range" id="ga-sh" min="0" max="50" value="20"></div></div>
+    <div class="fig" id="ga-fig"></div>
+    <p class="prose" id="ga-txt"></p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>A–a-differensen</h3><p>Skillnaden mellan alveolärt och arteriellt PO₂. Normalt under ungefär 2 kPa hos unga, och den ökar med åldern. En normal A–a-differens vid hypoxemi talar för hypoventilation. En stor differens talar för shunt, V/Q-obalans eller diffusionshinder.</p></div>
+    <div class="note"><h3>P/F-kvoten</h3><p>PaO₂ delat med FiO₂, i kPa. Frisk: över ungefär 53. Vid ARDS enligt Berlindefinitionen: lätt 26,7–40, måttlig 13,3–26,7 och svår under 13,3 (med PEEP minst 5).</p></div>
+    <div class="note"><h3>Fem orsaker till hypoxemi</h3><ol><li>Låg FiO₂ (höjd, fel gasblandning)</li><li>Hypoventilation</li><li>V/Q-obalans</li><li>Shunt</li><li>Diffusionshinder</li></ol></div>
+    <div class="note"><h3>Under narkos</h3><p>Atelektas ger en shunt på ungefär 5–10 % hos de flesta sövda. Endobronkiell intubation, pneumothorax och lungödem ger mycket större shunt. Då hjälper PEEP och att åtgärda orsaken mer än syrgas.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. PAO₂ = 0,21 × 95 − 8/0,8 = 10 kPa. PaO₂ 9 ger A–a-differens 1 kPa, alltså normal: ren hypoventilation." data-w="Inte riktigt. Räkna PAO₂ = 0,21 × 95 − 8/0,8 = 10 kPa. Differensen mot PaO₂ 9 är bara 1 kPa.">
+    <p class="q">Patient på postop andas luft. PaCO₂ 8 kPa, PaO₂ 9 kPa. Vad är den troligaste orsaken till hypoxemin?</p>
+    <div class="opts"><button>Shunt</button><button data-ok>Hypoventilation, till exempel av opioider</button><button>Diffusionshinder</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.4 ODC ======================= -->
+<section class="lesson" id="L-odc" hidden>
+  <p class="eyebrow">Nivå 1 · Respirationsfysiologi</p>
+  <h1>Syrgasbindning och syrgastransport</h1>
+  <p class="lead">Nästan all syrgas i blodet sitter bunden till hemoglobin. Dissociationskurvan visar hur saturationen beror på PO₂, och hur kurvan flyttas av temperatur, pH och 2,3-DPG.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="od-t">Temperatur <output id="od-t-o"></output></label><input type="range" id="od-t" min="32" max="41" step="0.1" value="37"></div>
+      <div class="ctrl"><label for="od-ph">pH <output id="od-ph-o"></output></label><input type="range" id="od-ph" min="7.0" max="7.6" step="0.01" value="7.4"></div>
+      <div class="ctrl"><label for="od-typ">Hemoglobin</label><select id="od-typ"><option value="1">Normalt vuxen-Hb</option><option value="0.72">Fetalt Hb (nyfödd)</option><option value="0.82">Lagrat blod (lågt 2,3-DPG)</option><option value="1.12">Högt 2,3-DPG (kronisk anemi, höghöjd)</option></select></div>
+      <div class="ctrl"><label for="od-p">PaO₂ att läsa av <output id="od-p-o"></output></label><input type="range" id="od-p" min="2" max="15" step="0.1" value="8"></div>
+    </div>
+    <div class="fig" id="od-fig"></div>
+    <div class="stats" id="od-stats"></div>
+  </div>
+  <div class="card">
+    <h2>Syrgasleverans: DO₂ = CO × CaO₂</h2>
+    <div class="ctrls">
+      <div class="ctrl"><label for="do-hb">Hb <output id="do-hb-o"></output></label><input type="range" id="do-hb" min="50" max="180" value="140"></div>
+      <div class="ctrl"><label for="do-sa">SaO₂ <output id="do-sa-o"></output></label><input type="range" id="do-sa" min="60" max="100" value="98"></div>
+      <div class="ctrl"><label for="do-pa">PaO₂ <output id="do-pa-o"></output></label><input type="range" id="do-pa" min="5" max="80" value="13"></div>
+      <div class="ctrl"><label for="do-co">Hjärtminutvolym <output id="do-co-o"></output></label><input type="range" id="do-co" min="2" max="10" step="0.1" value="5"></div>
+    </div>
+    <p class="mono" style="font-size:.92rem">CaO₂ (ml/L) = 1,34 × Hb (g/L) × SaO₂ + 0,225 × PaO₂ (kPa)</p>
+    <div class="stats" id="do-stats"></div>
+    <p class="prose" id="do-txt"></p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Högerförskjutning</h3><p>Högre temperatur, lägre pH, högre PCO₂ och mer 2,3-DPG gör att Hb släpper syrgas lättare i vävnaderna (Bohr-effekten). P50 stiger.</p></div>
+    <div class="note"><h3>Vänsterförskjutning</h3><p>Hypotermi, alkalos (till exempel vid hyperventilation), fetalt Hb, kolmonoxid och lagrat blod gör att Hb håller hårdare i syrgasen. Saturationen ser bra ut, men vävnaderna får ut mindre.</p></div>
+    <div class="note"><h3>Branta delen</h3><p>Under PaO₂ ungefär 8 kPa (SpO₂ 90 %) ligger man på kurvans branta del. Små fall i PaO₂ ger då stora fall i saturation. Därför går desaturationen fort när förrådet väl är slut.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Hb står för nästan all syrgas. Att höja PaO₂ från 13 till 60 kPa ger bara ungefär 10 ml/L extra löst syrgas." data-w="Inte riktigt. Löst syrgas är en liten del. Hb och hjärtminutvolym avgör leveransen.">
+    <p class="q">Vilket höjer syrgasleveransen mest hos en patient med Hb 70 g/L och SaO₂ 98 %?</p>
+    <div class="opts"><button>Höja FiO₂ så att PaO₂ går från 13 till 60 kPa</button><button data-ok>Transfundera så att Hb stiger till 90 g/L</button><button>Sänka temperaturen till 35 °C</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 1.5 CO2 ======================= -->
+<section class="lesson" id="L-co2" hidden>
+  <p class="eyebrow">Nivå 1 · Respirationsfysiologi</p>
+  <h1>Koldioxid, alveolär ventilation och dödrum</h1>
+  <p class="lead">PaCO₂ bestäms av hur mycket CO₂ kroppen producerar och hur mycket luft som når alveolerna. Den del av varje andetag som stannar i luftvägar, tub och slangar gör ingen nytta.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="co-vt">Tidalvolym <output id="co-vt-o"></output></label><input type="range" id="co-vt" min="200" max="800" step="10" value="450"></div>
+      <div class="ctrl"><label for="co-rr">Andningsfrekvens <output id="co-rr-o"></output></label><input type="range" id="co-rr" min="6" max="35" value="12"></div>
+      <div class="ctrl"><label for="co-pbw">Ideal kroppsvikt <output id="co-pbw-o"></output></label><input type="range" id="co-pbw" min="40" max="90" value="70"></div>
+      <div class="ctrl"><label for="co-app">Apparatdödrum (HME, vinkelstycke) <output id="co-app-o"></output></label><input type="range" id="co-app" min="0" max="150" step="10" value="50"></div>
+      <div class="ctrl"><label for="co-alv">Alveolärt dödrum <output id="co-alv-o"></output></label><input type="range" id="co-alv" min="0" max="40" value="5"></div>
+      <div class="ctrl"><label for="co-vco2">CO₂-produktion</label><select id="co-vco2"><option value="200">Normal (200 ml/min)</option><option value="170">Sövd, hypoterm (170 ml/min)</option><option value="250">Laparoskopi med CO₂-upptag (250 ml/min)</option><option value="260">Feber eller sepsis (260 ml/min)</option><option value="450">Malign hypertermi (450 ml/min)</option></select></div>
+    </div>
+    <p class="mono" style="font-size:.92rem">PaCO₂ (kPa) ≈ 0,115 × VCO₂ (ml/min) / VA (L/min)</p>
+    <div class="stats" id="co-stats"></div>
+    <div class="fig" id="co-fig"></div>
+    <p class="prose" id="co-txt"></p>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Anatomiskt dödrum</h3><p>Ungefär 2 ml/kg ideal kroppsvikt, alltså cirka 150 ml hos en vuxen. Under narkos ersätts övre luftvägarna av tuben, men HME-filter, vinkelstycke och kapnografadapter lägger till 30–100 ml.</p></div>
+    <div class="note"><h3>Alveolärt dödrum</h3><p>Ventilerade alveoler utan blodflöde. Det ökar vid lungemboli, låg hjärtminutvolym, hypotension och överdistension med högt PEEP. Det syns som en växande skillnad mellan PaCO₂ och EtCO₂.</p></div>
+    <div class="note"><h3>EtCO₂ och PaCO₂</h3><p>Normalt är EtCO₂ ungefär 0,3–0,7 kPa lägre än PaCO₂. Ett plötsligt fall i EtCO₂ med bevarad kurva betyder ofta att lungans blodflöde har minskat: emboli, blödning eller hjärtstopp.</p></div>
+    <div class="note"><h3>Små andetag är dyra</h3><p>Dödrummet är detsamma i varje andetag. Halverar du tidalvolymen och dubblar frekvensen blir minutvolymen densamma, men en större andel går till dödrummet och PaCO₂ stiger.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Med VD 200 ml blir VA = (400 − 200) × 20 = 4 L/min, mot (800 − 200) × 10 = 6 L/min." data-w="Inte riktigt. Dödrummet dras av från varje andetag. Fler och mindre andetag ger mindre alveolär ventilation.">
+    <p class="q">Två inställningar ger båda minutvolym 8 L/min: 400 ml × 20 och 800 ml × 10. Vilken ger lägst PaCO₂ om dödrummet är 200 ml?</p>
+    <div class="opts"><button>400 ml × 20</button><button data-ok>800 ml × 10</button><button>De ger samma PaCO₂</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 2.1 MEKANIK ======================= -->
+<section class="lesson" id="L-mek" hidden>
+  <p class="eyebrow">Nivå 2 · Andningsmekanik</p>
+  <h1>Compliance och resistans</h1>
+  <p class="lead">Trycket i luftvägen består av tre delar: PEEP, trycket som behövs för att fylla lungan (volym delat med compliance) och trycket som behövs för att driva flödet genom tub och luftvägar (resistans gånger flöde). Med en inspiratorisk paus i volymkontroll kan du skilja dem åt.</p>
+  <div class="card">
+    <div class="seg" id="me-sc"></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="me-c">Compliance <output id="me-c-o"></output></label><input type="range" id="me-c" min="10" max="100" value="55"></div>
+      <div class="ctrl"><label for="me-r">Resistans <output id="me-r-o"></output></label><input type="range" id="me-r" min="4" max="40" value="10"></div>
+      <div class="ctrl"><label for="me-vt">Tidalvolym <output id="me-vt-o"></output></label><input type="range" id="me-vt" min="250" max="700" step="10" value="450"></div>
+      <div class="ctrl"><label for="me-f">Inspiratoriskt flöde <output id="me-f-o"></output></label><input type="range" id="me-f" min="20" max="80" step="5" value="40"></div>
+      <div class="ctrl"><label for="me-peep">PEEP <output id="me-peep-o"></output></label><input type="range" id="me-peep" min="0" max="15" value="5"></div>
+    </div>
+    <p class="mono" style="font-size:.92rem">Paw = PEEP + V/C + R × flöde</p>
+    <div class="fig" id="me-fig"></div>
+    <div class="stats" id="me-stats"></div>
+    <div id="me-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Ptopp och Pplatå</h3><p><b>Ptopp</b> (PIP) mäts i slutet av inspirationsflödet och innehåller både resistans och compliance. <b>Pplatå</b> mäts under en paus utan flöde och speglar bara lunga och bröstkorg. Pplatå bör hållas under 30 cmH₂O.</p></div>
+    <div class="note"><h3>Compliance</h3><p>Volymändring per tryckändring, ml/cmH₂O. Frisk sövd vuxen ungefär 50–70. Minskar vid atelektas, ARDS, lungödem, pneumothorax, fetma, pneumoperitoneum, Trendelenburg och endobronkiell intubation.</p></div>
+    <div class="note"><h3>Resistans</h3><p>Tryckfall per flöde, cmH₂O/L/s. Tuben står för en stor del: smal tub, knick, sekret, bettskydd som klämts. I lungan: bronkospasm och KOL.</p></div>
+    <div class="note"><h3>Driving pressure</h3><p>ΔP = Pplatå − PEEP = VT/C. Det är tidalvolymen satt i relation till hur mycket lunga som faktiskt ventileras. Högt ΔP är kopplat till lungskada och sämre överlevnad.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. Bara resistansdelen ökar, så det är något i tub eller luftväg." data-w="Inte riktigt. När Pplatå är oförändrad är compliance oförändrad. Det är resistansen som ökat.">
+    <p class="q">Ptopp stiger från 20 till 34 cmH₂O, men Pplatå ligger kvar på 16. Vad är troligast?</p>
+    <div class="opts"><button>Pneumothorax</button><button data-ok>Sekret eller knick i tuben</button><button>Pneumoperitoneum</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 2.2 TAU ======================= -->
+<section class="lesson" id="L-tau" hidden>
+  <p class="eyebrow">Nivå 2 · Andningsmekanik</p>
+  <h1>Tidskonstanter och auto-PEEP</h1>
+  <p class="lead">Utandningen är passiv och följer en exponentiell kurva. Tidskonstanten τ = R × C anger hur snabbt lungan töms. Efter tre tidskonstanter har ungefär 95 % kommit ut. Räcker inte utandningstiden blir luft kvar: dynamisk hyperinflation och auto-PEEP.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label for="ta-r">Resistans <output id="ta-r-o"></output></label><input type="range" id="ta-r" min="4" max="40" value="10"></div>
+      <div class="ctrl"><label for="ta-c">Compliance <output id="ta-c-o"></output></label><input type="range" id="ta-c" min="20" max="100" value="55"></div>
+      <div class="ctrl"><label for="ta-rr">Andningsfrekvens <output id="ta-rr-o"></output></label><input type="range" id="ta-rr" min="6" max="30" value="14"></div>
+      <div class="ctrl"><label for="ta-ie">I:E <output id="ta-ie-o"></output></label><input type="range" id="ta-ie" min="1" max="4" step="0.5" value="2"></div>
+      <div class="ctrl"><label for="ta-vt">Tidalvolym <output id="ta-vt-o"></output></label><input type="range" id="ta-vt" min="250" max="700" step="10" value="450"></div>
+    </div>
+    <div class="fig" id="ta-fig" style="background:var(--mon);border-radius:10px"></div>
+    <div class="stats" id="ta-stats"></div>
+    <div id="ta-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Känn igen det</h3><ul><li>Utandningsflödet når inte noll innan nästa andetag börjar</li><li>Stigande topp- och platåtryck, fallande blodtryck</li><li>Hajfenformat kapnogram vid obstruktion</li><li>Mät med end-expiratorisk paus (exspiratoriskt hold) om ventilatorn har det</li></ul></div>
+    <div class="note"><h3>Varför blodtrycket faller</h3><p>Den instängda luften höjer trycket i thorax. Det minskar det venösa återflödet till hjärtat. Vid svår hyperinflation kan patienten få cirkulationskollaps, som släpper när tuben kopplas från en stund.</p></div>
+    <div class="note"><h3>Åtgärder</h3><ol><li>Sänk frekvensen (oftast effektivast)</li><li>Förläng utandningen, I:E 1:3–1:4</li><li>Sänk tidalvolymen</li><li>Behandla bronkospasmen</li><li>Acceptera högre PaCO₂</li></ol></div>
+  </div>
+  <div class="check" data-r="Rätt. Lägre frekvens ger mest extra utandningstid." data-w="Inte riktigt. Högre frekvens förkortar utandningen och ökar den instängda luften.">
+    <p class="q">Astmatiker med auto-PEEP och PaCO₂ 7,5 kPa. Vad gör du med frekvensen?</p>
+    <div class="opts"><button>Höjer den för att sänka PaCO₂</button><button data-ok>Sänker den för att ge längre utandningstid</button><button>Låter den vara men höjer PEEP till 15</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.1 MODER ======================= -->
+<section class="lesson" id="L-moder" hidden>
+  <p class="eyebrow">Nivå 3 · Ventilatorn</p>
+  <h1>Ventilationsmoder</h1>
+  <p class="lead">Varje mod bestämmer en sak och låter en annan bli resultatet. I volymkontroll är volymen given och trycket blir vad det blir. I tryckkontroll är det tvärtom. Ändra compliance och resistans och se vad som ändras i respektive mod.</p>
+  <div class="card">
+    <div class="seg" id="mo-mode"><button data-m="VC" class="on">Volymkontroll</button><button data-m="PC">Tryckkontroll</button><button data-m="PS">Tryckunderstöd</button></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="mo-c">Compliance <output id="mo-c-o"></output></label><input type="range" id="mo-c" min="15" max="90" value="55"></div>
+      <div class="ctrl"><label for="mo-r">Resistans <output id="mo-r-o"></output></label><input type="range" id="mo-r" min="4" max="35" value="10"></div>
+    </div>
+    <div class="fig" id="mo-fig" style="background:var(--mon);border-radius:10px"></div>
+    <div class="stats" id="mo-stats"></div>
+    <div id="mo-txt" class="callout"></div>
+  </div>
+  <div class="tbl"><table>
+    <thead><tr><th>Mod</th><th>Du ställer in</th><th>Blir resultat</th><th>Flödesform</th><th>Bra att veta</th></tr></thead>
+    <tbody>
+      <tr><td><b>Volymkontroll (VC)</b></td><td>VT, frekvens, flöde eller I:E, paus</td><td>Tryck</td><td>Konstant (fyrkant)</td><td>Garanterad minutvolym. Trycket stiger direkt om compliance faller, så larmgränsen för tryck blir din varning.</td></tr>
+      <tr><td><b>Tryckkontroll (PC)</b></td><td>Inspirationstryck, frekvens, Ti</td><td>Tidalvolym</td><td>Avtagande</td><td>Toppen begränsas. Volymen sjunker tyst om compliance faller, så larmgränsen för minutvolym är viktig.</td></tr>
+      <tr><td><b>Volymgaranterad tryckkontroll</b></td><td>Mål-VT, frekvens</td><td>Tryck (justeras andetag för andetag)</td><td>Avtagande</td><td>Heter PRVC, AutoFlow eller liknande. Ventilatorn höjer trycket om compliance faller, vilket kan dölja försämring.</td></tr>
+      <tr><td><b>Tryckunderstöd (PS)</b></td><td>Stödtryck, trigger, PEEP</td><td>VT och frekvens (patienten styr)</td><td>Avtagande</td><td>Patienten startar andetaget, och det slutar när flödet fallit till en viss andel av toppflödet (ofta 25 %). Kräver egenandning; ställ in apnébackup.</td></tr>
+      <tr><td><b>SIMV</b></td><td>Som VC eller PC + stöd för egna andetag</td><td>Blandat</td><td>Blandat</td><td>Ger obligatoriska andetag och låter patienten andas emellan. Används vid uppvaknande på vissa enheter.</td></tr>
+    </tbody></table></div>
+  <div class="check" data-r="Rätt. I tryckkontroll är trycket fast, så tidalvolymen faller när lungan blir stelare." data-w="Inte riktigt. Topptrycket är det du ställt in. Det som ändras är tidalvolymen.">
+    <p class="q">Under laparoskopi i tryckkontroll anläggs pneumoperitoneum. Vad händer?</p>
+    <div class="opts"><button>Topptrycket stiger</button><button data-ok>Tidalvolymen sjunker</button><button>Ingenting, ventilatorn kompenserar</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.2 PEEP ======================= -->
+<section class="lesson" id="L-peep" hidden>
+  <p class="eyebrow">Nivå 3 · Ventilatorn</p>
+  <h1>PEEP, atelektas och rekrytering</h1>
+  <p class="lead">PEEP håller alveoler öppna i slutet av utandningen. För lite PEEP låter dem kollapsa och öppnas i varje andetag. För mycket PEEP överdistenderar de öppna delarna och sänker blodtrycket. Ett sätt att hitta en rimlig nivå är att följa compliance eller driving pressure.</p>
+  <div class="card">
+    <div class="seg" id="pe-sc"><button data-s="norm" class="on">Frisk lunga</button><button data-s="obes">Fetma + pneumoperitoneum</button><button data-s="ards">ARDS</button></div>
+    <div class="ctrls">
+      <div class="ctrl"><label for="pe-p">PEEP <output id="pe-p-o"></output></label><input type="range" id="pe-p" min="0" max="20" value="5"></div>
+      <div class="ctrl"><label for="pe-vt">Tidalvolym <output id="pe-vt-o"></output></label><input type="range" id="pe-vt" min="300" max="600" step="10" value="420"></div>
+    </div>
+    <div class="fig" id="pe-fig"></div>
+    <div class="stats" id="pe-stats"></div>
+    <div id="pe-res" class="callout"></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Varför atelektas?</h3><ul><li>Kompression: diafragman slappnar av och bukinnehållet trycker upp</li><li>Absorption: alveoler med hög syrgashalt bakom stängda luftvägar töms när syrgasen tas upp</li><li>Lägre FRC, särskilt vid fetma, pneumoperitoneum och Trendelenburg</li></ul></div>
+    <div class="note"><h3>Rekryteringsmanöver</h3><p>Ett kort högt tryck (till exempel 30–40 cmH₂O i 30 sekunder) öppnar kollaberade delar, men de stängs igen utan tillräckligt PEEP efteråt. Manövern sänker blodtrycket under tiden och kan skada lungan.</p></div>
+    <div class="note"><h3>Vad säger studierna?</h3><ul><li><b>PROVHILO</b> (2014, öppen bukkirurgi) och <b>PROBESE</b> (2019, fetma): högt PEEP med rutinmässiga manövrar gav inte färre lungkomplikationer, men mer hypotension.</li><li><b>ART</b> (2017, ARDS): aggressiv rekrytering gav högre dödlighet.</li><li>Rimlig hållning: måttligt PEEP (ofta 5–8, högre vid fetma och laparoskopi), manöver främst vid desaturation.</li></ul></div>
+    <div class="note"><h3>Syrgas vid induktion och väckning</h3><p>FiO₂ 1,0 ger längst säker apnétid men mer absorptionsatelektas. De flesta prioriterar apnétiden vid induktion och använder PEEP eller CPAP. Under operationen räcker oftast FiO₂ 0,3–0,5.</p></div>
+  </div>
+  <div class="check" data-r="Rätt. När compliance sjunker trots högre PEEP överdistenderas lungan, och driving pressure stiger." data-w="Inte riktigt. Om driving pressure stiger när PEEP höjs har compliance minskat: överdistension.">
+    <p class="q">Du höjer PEEP från 10 till 14 med samma tidalvolym. Pplatå går från 22 till 30. Vad betyder det?</p>
+    <div class="opts"><button>Mer lunga har rekryterats</button><button data-ok>Lungan överdistenderas, compliance har minskat</button><button>Resistansen har ökat</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.3 LUNGSKYDD ======================= -->
+<section class="lesson" id="L-skydd" hidden>
+  <p class="eyebrow">Nivå 3 · Ventilatorn</p>
+  <h1>Lungskyddande ventilation</h1>
+  <p class="lead">Lungans storlek beror på längd och kön, inte på vikt. Tidalvolymen räknas därför på ideal kroppsvikt (PBW). Räkna fram rätt tidalvolym för din patient.</p>
+  <div class="card">
+    <div class="ctrls">
+      <div class="ctrl"><label>Kön</label><div class="seg" id="sk-sex"><button data-s="m" class="on">Man</button><button data-s="k">Kvinna</button></div></div>
+      <div class="ctrl"><label for="sk-h">Längd <output id="sk-h-o"></output></label><input type="range" id="sk-h" min="145" max="205" value="175"></div>
+      <div class="ctrl"><label for="sk-w">Verklig vikt <output id="sk-w-o"></output></label><input type="range" id="sk-w" min="40" max="180" value="95"></div>
+      <div class="ctrl"><label for="sk-vt">Inställd tidalvolym <output id="sk-vt-o"></output></label><input type="range" id="sk-vt" min="250" max="900" step="10" value="600"></div>
+    </div>
+    <p class="mono" style="font-size:.9rem">PBW man = 50 + 0,91 × (längd − 152,4) · kvinna = 45,5 + 0,91 × (längd − 152,4)</p>
+    <div class="fig" id="sk-fig"></div>
+    <div class="stats" id="sk-stats"></div>
+    <div id="sk-res" class="callout"></div>
+  </div>
+  <div class="card">
+    <h2>Målen i korthet</h2>
+    <div class="tbl"><table>
+      <thead><tr><th>Parameter</th><th>Under narkos (friska lungor)</th><th>ARDS</th></tr></thead>
+      <tbody>
+        <tr><td><b>Tidalvolym</b></td><td>6–8 ml/kg PBW</td><td>6 ml/kg PBW (4–8)</td></tr>
+        <tr><td><b>Pplatå</b></td><td>&lt; 30 cmH₂O, helst lägre</td><td>≤ 30 cmH₂O</td></tr>
+        <tr><td><b>Driving pressure</b></td><td>Så lågt som möjligt, ≤ 15</td><td>≤ 15 cmH₂O</td></tr>
+        <tr><td><b>PEEP</b></td><td>5–8, högre vid fetma och laparoskopi</td><td>Högre, till exempel enligt PEEP/FiO₂-tabell</td></tr>
+        <tr><td><b>FiO₂</b></td><td>Lägsta som ger SpO₂ 94–98 %</td><td>SpO₂ 88–95 %</td></tr>
+        <tr><td><b>PaCO₂</b></td><td>Normalt</td><td>Permissiv hyperkapni om pH &gt; 7,20</td></tr>
+      </tbody></table></div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>Evidens</h3><ul><li><b>ARDSnet</b> (2000): 6 ml/kg PBW och Pplatå ≤ 30 minskade dödligheten vid ARDS jämfört med 12 ml/kg.</li><li><b>IMPROVE</b> (2013): 6–8 ml/kg med PEEP vid bukkirurgi gav färre komplikationer än 10–12 ml/kg utan PEEP.</li><li><b>Amato</b> (2015): driving pressure var det mått som bäst hängde ihop med överlevnad vid ARDS.</li></ul></div>
+    <div class="note"><h3>Vanliga fällor</h3><ul><li>Tidalvolymen ställs efter verklig vikt hos en patient med fetma</li><li>Kvinnor och korta personer får för stor tidalvolym med standardinställningar</li><li>Frekvensen höjs inte när tidalvolymen sänks, så PaCO₂ stiger</li></ul></div>
+  </div>
+  <div class="check" data-r="Rätt. PBW = 45,5 + 0,91 × (160 − 152,4) ≈ 52 kg. 6–8 ml/kg ger ungefär 310–420 ml." data-w="Inte riktigt. Räkna på ideal kroppsvikt: 45,5 + 0,91 × (160 − 152,4) ≈ 52 kg.">
+    <p class="q">Kvinna, 160 cm, 110 kg. Vilken tidalvolym är rimlig?</p>
+    <div class="opts"><button>650–880 ml (6–8 ml/kg av 110 kg)</button><button data-ok>Ungefär 310–420 ml</button><button>500 ml för alla vuxna</button></div><p class="fb"></p>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= 3.4 FELSÖKNING ======================= -->
+<section class="lesson" id="L-fels" hidden>
+  <p class="eyebrow">Nivå 3 · Ventilatorn</p>
+  <h1>Larm och felsökning</h1>
+  <p class="lead">När något händer med en ventilerad patient: titta på vad som ändrats och i vilken mätning. Avgör om problemet sitter i resistansen, i compliance, i ett läckage eller i cirkulationen. Är patienten instabil, ventilera för hand med blåsa och 100 % syrgas medan du letar.</p>
+  <div class="card">
+    <h2>Vad är det?</h2>
+    <p class="prose">Läs fyndet och välj vilken typ av problem det är.</p>
+    <div id="fe-cases" class="grid2"></div>
+  </div>
+  <div class="card">
+    <h2>Högt luftvägstryck</h2>
+    <div class="flow">
+      <div class="box">Ptopp har stigit. Gör en inspiratorisk paus och läs av platån.</div><div class="arr">↓</div>
+      <div class="split">
+        <div class="flow"><div class="arr">Pplatå oförändrad ↓</div><div class="box"><b>Resistans</b>: knick eller bett på tuben, sekret, bronkospasm, för smal tub. Sug, kontrollera tuben, behandla bronkospasm.</div></div>
+        <div class="flow"><div class="arr">Pplatå också högre ↓</div><div class="box"><b>Compliance</b>: endobronkiell tub, pneumothorax, atelektas, lungödem, buktryck, Trendelenburg, auto-PEEP. Auskultera, kontrollera tubläget, ultraljud.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="note"><h3>DOPES</h3><ul><li><b>D</b>isplacement: tuben har åkt ner eller ut</li><li><b>O</b>bstruction: sekret, knick, bett</li><li><b>P</b>neumothorax</li><li><b>E</b>quipment: ventilator, slangar, gas, filter</li><li><b>S</b>tacked breaths: auto-PEEP</li></ul></div>
+    <div class="note"><h3>Kapnogrammet berättar</h3><ul><li>Försvinner helt: frånkoppling, extubation, total obstruktion eller hjärtstopp</li><li>Hajfena: obstruktion i utandningen</li><li>Sjunker gradvis med kvar kurva: minskat blodflöde till lungan eller hyperventilation</li><li>Stiger: hypoventilation, CO₂-upptag vid laparoskopi, malign hypertermi, uttömd kalk (då stiger även inandad CO₂)</li></ul></div>
+  </div>
+  <div class="card">
+    <h2>Öva i simulatorn</h2>
+    <p class="prose">Fallsimulatorn har ventilationsfall med narkosapparat och patientmonitor, där du ställer in ventilatorn och ser effekten över tid.</p>
+    <div class="cases2">
+      <a class="btn" href="fall.html#fall/bronk" style="text-decoration:none">Bronkospasm efter intubation</a>
+      <a class="btn" href="fall.html#fall/lap" style="text-decoration:none">Robotkirurgi vid fetma</a>
+      <a class="btn" href="fall.html#fall/ptx" style="text-decoration:none">Stigande luftvägstryck</a>
+      <a class="btn" href="fall.html#fall/ards" style="text-decoration:none">ARDS</a>
+      <a class="btn" href="fall.html#fall/mh" style="text-decoration:none">Stigande EtCO₂ under laparoskopi</a>
+    </div>
+  </div>
+  <div class="lesson-foot"></div>
+</section>
+
+<!-- ======================= QUIZ ======================= -->
+<section class="lesson" id="L-quiz" hidden>
+  <p class="eyebrow">Nivå 4 · Slutprov</p>
+  <h1>Slutprov</h1>
+  <p class="lead">Tolv frågor från hela kursen. Varje svar ger en förklaring direkt.</p>
+  <div class="score" id="qz-score"></div>
+  <div class="qz" id="qz"></div>
+  <div class="row"><button class="btn" id="qz-reset">Gör om provet</button></div>
+  <div class="lesson-foot"></div>
+</section>
+
+</div></main>
+</div>
+
+<script>
+/* ============ Hjälpfunktioner ============ */
+const $=s=>document.querySelector(s);
+const $$=s=>Array.from(document.querySelectorAll(s));
+const byId=id=>document.getElementById(id);
+const v=id=>parseFloat(byId(id).value);
+const fmt=(n,d=0)=>Number(n).toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+function out(id,t){const o=byId(id+'-o');if(o)o.textContent=t;}
+function bind(ids,fn){ids.forEach(i=>{const e=byId(i);e.addEventListener('input',fn);e.addEventListener('change',fn);});fn();}
+function seg(id,fn){const c=byId(id);c.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!c.contains(b))return;c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));fn(b);});}
+function frame(o){
+  const W=o.W,H=o.H,m=o.m;
+  const sx=x=>m.l+(x-o.x[0])/(o.x[1]-o.x[0])*(W-m.l-m.r);
+  const sy=y=>H-m.b-(y-o.y[0])/(o.y[1]-o.y[0])*(H-m.t-m.b);
+  let s='';
+  (o.yt||[]).forEach(t=>{s+=`<line class="grid" x1="${m.l}" x2="${W-m.r}" y1="${sy(t)}" y2="${sy(t)}"/><text class="tick" x="${m.l-6}" y="${sy(t)+4}" text-anchor="end">${(o.yf||String)(t)}</text>`;});
+  (o.xt||[]).forEach(t=>{s+=`<line class="grid" x1="${sx(t)}" x2="${sx(t)}" y1="${H-m.b}" y2="${H-m.b+4}"/><text class="tick" x="${sx(t)}" y="${H-m.b+17}" text-anchor="middle">${(o.xf||String)(t)}</text>`;});
+  s+=`<line class="axis" x1="${m.l}" x2="${W-m.r}" y1="${H-m.b}" y2="${H-m.b}"/><line class="axis" x1="${m.l}" x2="${m.l}" y1="${m.t}" y2="${H-m.b}"/>`;
+  if(o.xl)s+=`<text class="axlab" x="${(m.l+W-m.r)/2}" y="${H-5}" text-anchor="middle">${o.xl}</text>`;
+  if(o.yl)s+=`<text class="axlab" transform="translate(13 ${(m.t+H-m.b)/2}) rotate(-90)" text-anchor="middle">${o.yl}</text>`;
+  return {sx,sy,s};
+}
+const path=(pts,sx,sy)=>pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
+const svg=(W,H,inner,label)=>`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${label||''}">${inner}</svg>`;
+const stats=(id,rows)=>{byId(id).innerHTML=rows.map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c||''}</i></div>`).join('');};
+const callout=(id,cls,html)=>{const r=byId(id);r.className='callout'+(cls?' '+cls:'');r.innerHTML=html;};
+/* Severinghaus: PO₂ i kPa → saturation (0–1) */
+const sat=p=>{const q=Math.max(.1,p*7.5);return 1/(23400/(q*q*q+150*q)+1);};
+const o2c=(p,hb)=>1.34*hb*sat(p)+.0225*p;
+function solvePaO2(fio2,paco2,qs,hb=13,avd=5){
+  const PA=Math.max(2,fio2*95-paco2/.8),Cc=o2c(PA,hb),Ca=Cc-qs*avd/(1-qs);
+  let lo=.5,hi=PA;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(o2c(md,hb)<Ca)lo=md;else hi=md;}
+  return lo;
+}
+
+/* ============ Kursstruktur & navigering ============ */
+const LEVELS=['Respirationsfysiologi','Andningsmekanik','Ventilatorn','Slutprov'];
+const LESSONS=[
+ {id:'frc',l:1,t:'Lungvolymer och FRC'},{id:'preox',l:1,t:'Preoxygenering och apnétid'},{id:'gas',l:1,t:'Alveolgasekvationen och shunt'},{id:'odc',l:1,t:'Syrgasbindning och transport'},{id:'co2',l:1,t:'Koldioxid och dödrum'},
+ {id:'mek',l:2,t:'Compliance och resistans'},{id:'tau',l:2,t:'Tidskonstanter och auto-PEEP'},
+ {id:'moder',l:3,t:'Ventilationsmoder'},{id:'peep',l:3,t:'PEEP och rekrytering'},{id:'skydd',l:3,t:'Lungskyddande ventilation'},{id:'fels',l:3,t:'Larm och felsökning'},
+ {id:'quiz',l:4,t:'Slutprov'}
+];
+let done=new Set();
+try{done=new Set(JSON.parse(localStorage.getItem('vent-done')||'[]'));}catch(e){}
+function saveDone(){try{localStorage.setItem('vent-done',JSON.stringify([...done]));}catch(e){}}
+let current='start';
+function buildNav(){
+  let h='';
+  LEVELS.forEach((name,i)=>{
+    h+=`<div class="lvl"><div class="lvl-h"><span>${i+1}</span>${name}</div>`;
+    LESSONS.filter(x=>x.l===i+1).forEach(x=>{h+=`<a class="navlink${done.has(x.id)?' done':''}" data-id="${x.id}" href="#${x.id}">${x.t}</a>`;});
+    h+='</div>';
+  });
+  byId('nav').innerHTML=h;
+  byId('levelcards').innerHTML=LEVELS.map((name,i)=>{const ls=LESSONS.filter(x=>x.l===i+1);
+    return `<div class="lvlcard"><div class="ladder">${[1,2,3,4].map(k=>`<i class="${k<=i+1?'f':''}" style="height:${k*25}%"></i>`).join('')}</div><span class="n">NIVÅ ${i+1}</span><h3>${name}</h3><ul>${ls.map(x=>`<li><a href="#${x.id}" class="${done.has(x.id)?'done':''}">${x.t}</a></li>`).join('')}</ul></div>`;}).join('');
+  const pct=Math.round(done.size/LESSONS.length*100);
+  byId('progbar').style.width=pct+'%';
+  byId('progtxt').textContent=`${done.size} av ${LESSONS.length} lektioner klara`;
+  $$('.navlink').forEach(a=>a.classList.toggle('on',a.dataset.id===current));
+}
+function updMarks(){$$('.mark').forEach(b=>{const d=done.has(b.dataset.id);b.textContent=d?'✓ Klar':'Markera som klar';b.classList.toggle('on',d);});}
+function buildFoots(){
+  LESSONS.forEach((x,i)=>{
+    const f=document.querySelector(`#L-${x.id} .lesson-foot`);if(!f)return;
+    const prev=LESSONS[i-1],next=LESSONS[i+1];
+    f.innerHTML=`<div class="row">${prev?`<a class="btn ghost" style="text-decoration:none" href="#${prev.id}">◂ ${prev.t}</a>`:''}</div>
+    <div class="row"><button class="btn mark" data-id="${x.id}"></button>${next?`<a class="btn primary" style="text-decoration:none" href="#${next.id}">${next.t} ▸</a>`:''}</div>`;
+  });
+  updMarks();
+  document.addEventListener('click',e=>{const b=e.target.closest('.mark');if(!b)return;const id=b.dataset.id;done.has(id)?done.delete(id):done.add(id);saveDone();updMarks();buildNav();});
+}
+function route(){
+  let id=(location.hash||'').replace('#','');
+  if(!LESSONS.find(x=>x.id===id))id='start';
+  current=id;
+  $$('#content > .lesson').forEach(s=>s.hidden=(s.id!=='L-'+id));
+  document.body.classList.remove('nav-open');
+  buildNav();
+  window.scrollTo(0,0);
+}
+byId('menubtn').addEventListener('click',()=>document.body.classList.toggle('nav-open'));
+byId('scrim').addEventListener('click',()=>document.body.classList.remove('nav-open'));
+$$('.check').forEach(c=>{
+  const fb=c.querySelector('.fb');
+  c.querySelectorAll('.opts button').forEach(b=>b.addEventListener('click',()=>{
+    c.querySelectorAll('.opts button').forEach(x=>x.classList.remove('right','wrong'));
+    const ok=b.hasAttribute('data-ok');b.classList.add(ok?'right':'wrong');
+    fb.textContent=ok?c.dataset.r:c.dataset.w;fb.className='fb '+(ok?'good':'bad');
+  }));
+});
+
+/* ============ 1.1 FRC ============ */
+(function(){
+  const POS={sta:[0,'stående'],sit:[.3,'sittande'],rygg:[.8,'ryggläge'],trend:[1.1,'Trendelenburg']};
+  bind(['fr-age','fr-bmi','fr-pos','fr-ga'],()=>{
+    const age=v('fr-age'),bmi=v('fr-bmi'),pos=byId('fr-pos').value,ga=byId('fr-ga').checked;
+    out('fr-age',age+' år');out('fr-bmi',fmt(bmi));
+    const TLC=6.0,RV=1.2+.012*(age-20),VT=.5;
+    const fb=Math.max(.45,1-.022*Math.max(0,bmi-23));
+    let frc=(3.0-POS[pos][0])*fb;if(ga)frc*=.8;frc=Math.max(RV+.1,frc);
+    const cc=2.2+.0364*(age-44);
+    const ref={rv:1.32,frc:3.0,cc:2.2+.0364*(30-44)};
+    const W=660,H=200,m={l:150,r:20,t:18,b:40};
+    const F=frame({W,H,m,x:[0,6.5],y:[0,2],xt:[0,1,2,3,4,5,6],xf:t=>t+' L',xl:'Lungvolym'});
+    let s=F.s;
+    const row=(y,o,lab,sub)=>{const h=34;
+      s+=`<rect x="${F.sx(0)}" y="${y}" width="${F.sx(o.rv)-F.sx(0)}" height="${h}" fill="var(--muted)" opacity=".55"/>`;
+      s+=`<rect x="${F.sx(o.rv)}" y="${y}" width="${F.sx(o.frc)-F.sx(o.rv)}" height="${h}" fill="var(--icv)" opacity=".75"/>`;
+      s+=`<rect x="${F.sx(o.frc)}" y="${y}" width="${F.sx(o.frc+VT)-F.sx(o.frc)}" height="${h}" fill="var(--isf)"/>`;
+      s+=`<rect x="${F.sx(o.frc+VT)}" y="${y}" width="${F.sx(TLC)-F.sx(o.frc+VT)}" height="${h}" fill="var(--surface2)" stroke="var(--line)"/>`;
+      s+=`<line x1="${F.sx(o.cc)}" x2="${F.sx(o.cc)}" y1="${y-6}" y2="${y+h+6}" stroke="var(--crit)" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+      s+=`<text x="${m.l-8}" y="${y+15}" text-anchor="end" class="lbl">${lab}</text><text x="${m.l-8}" y="${y+30}" text-anchor="end" class="lbls">${sub}</text>`;};
+    row(F.sy(1.85),ref,'Referens','30 år, stående');
+    row(F.sy(.85),{rv:RV,frc,cc},'Din patient',`${age} år, ${POS[pos][1]}${ga?', sövd':''}`);
+    byId('fr-fig').innerHTML=svg(W,H,s,'Lungvolymer och closing capacity')+`<div class="row" style="gap:12px;font-size:.84rem;color:var(--muted);margin-top:6px"><span><span class="sw" style="background:var(--muted)"></span>Residualvolym</span><span><span class="sw" style="background:var(--icv)"></span>ERV (upp till FRC)</span><span><span class="sw" style="background:var(--isf)"></span>Tidalvolym</span><span><span class="sw" style="background:var(--crit)"></span>Closing capacity</span></div>`;
+    stats('fr-stats',[['FRC',fmt(frc,1)+' L',fmt(frc/3*100)+' % av referensen'],['Closing capacity',fmt(cc,1)+' L','stiger med åldern'],['Marginal FRC − CC',(frc-cc>=0?'+':'')+fmt(frc-cc,1)+' L',frc>cc?'luftvägarna öppna':'luftvägar stängs']]);
+    if(cc>=frc+VT)callout('fr-res','crit','<b>CC ligger över hela tidalandningen.</b> Små luftvägar i de nedre lungdelarna är stängda under hela andetaget: shunt och atelektas. Patienten desaturerar snabbt vid apné. PEEP och höjd huvudända hjälper.');
+    else if(cc>frc)callout('fr-res','warn','<b>CC ligger över FRC.</b> Luftvägar stängs i slutet av varje utandning. Det ger låg V/Q och en större A–a-differens. PEEP håller FRC över CC.');
+    else callout('fr-res','','<b>FRC ligger över CC.</b> Luftvägarna hålls öppna under hela tidalandningen.');
+  });
+})();
+
+/* ============ 1.2 Preoxygenering ============ */
+(function(){
+  const P={frisk:{n:'Frisk vuxen 70 kg',frc:2.4,vo2:250,bl:.3},fetma:{n:'Fetma, BMI 45',frc:1.0,vo2:340,bl:.35},gravid:{n:'Gravid, fullgången',frc:1.6,vo2:330,bl:.3},barn:{n:'Barn 15 kg',frc:.45,vo2:90,bl:.07},sjuk:{n:'Septisk vuxen',frc:1.8,vo2:350,bl:.25}};
+  const FA={air:.13,part:.55,full:.87};
+  let pat='frisk',pre='full';
+  byId('po-pat').innerHTML=Object.entries(P).map(([k,p])=>`<button data-k="${k}" class="${k===pat?'on':''}">${p.n}</button>`).join('');
+  seg('po-pat',b=>{pat=b.dataset.k;upd();});
+  seg('po-pre',b=>{pre=b.dataset.p;upd();});
+  byId('po-apo').addEventListener('change',upd);
+  const t90=(p,f,apo)=>{const t=(p.frc*Math.max(0,f-.1)+p.bl)/(p.vo2/1000);return apo&&f>.5?Math.min(40,t/.3):t;};
+  const spo2=(t,T)=>100-50/(1+Math.exp(-(t-(T+.55))/.4));
+  function upd(){
+    const apo=byId('po-apo').checked,p=P[pat],T=t90(p,FA[pre],apo);
+    const xmax=apo&&FA[pre]>.5?Math.min(45,Math.ceil((T+3)/5)*5):12;
+    const W=640,H=300,m={l:52,r:20,t:20,b:46},xt=[];for(let i=0;i<=xmax;i+=xmax>15?5:2)xt.push(i);
+    const F=frame({W,H,m,x:[0,xmax],y:[50,100],xt,yt:[50,60,70,80,90,100],xl:'Minuter apné',yl:'SpO₂ (%)'});
+    let s=F.s;
+    s+=`<line x1="${m.l}" x2="${W-m.r}" y1="${F.sy(90)}" y2="${F.sy(90)}" stroke="var(--crit)" stroke-dasharray="5 4"/><text x="${W-m.r-4}" y="${F.sy(90)-6}" text-anchor="end" class="lbls">SpO₂ 90 %</text>`;
+    Object.entries(P).forEach(([k,q])=>{if(k===pat)return;const Tq=t90(q,FA[pre],apo),pts=[];for(let t=0;t<=xmax;t+=xmax/200)pts.push([t,spo2(t,Tq)]);s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--line)" stroke-width="2"/>`;});
+    const pts=[];for(let t=0;t<=xmax;t+=xmax/300)pts.push([t,spo2(t,T)]);
+    s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--accent)" stroke-width="3.5"/>`;
+    if(T<=xmax)s+=`<circle cx="${F.sx(T)}" cy="${F.sy(90)}" r="7" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/><text x="${F.sx(T)+10}" y="${F.sy(90)+20}" class="lblm">${fmt(T,1)} min</text>`;
+    byId('po-fig').innerHTML=svg(W,H,s,'Saturation under apné');
+    const o2=p.frc*FA[pre]*1000;
+    stats('po-stats',[['FRC',fmt(p.frc,1)+' L','ryggläge, sövd'],['O₂ i FRC',fmt(o2)+' ml','FAO₂ '+fmt(FA[pre],2)],['VO₂',fmt(p.vo2)+' ml/min',''],['Tid till SpO₂ 90 %',(T>=40?'> 40':fmt(T,1))+' min','ungefär']]);
+    let t=`<b>${p.n}:</b> ungefär ${T>=40?'mer än 40':fmt(T,1)} minuter till SpO₂ 90 %. `;
+    if(pre==='air')t+='Utan preoxygenering finns bara ungefär en minuts förråd. ';
+    if(pre==='part')t+='En läckande mask ger bara delvis effekt. Kontrollera att FeO₂ når 0,9. ';
+    if(apo&&FA[pre]>.5){const co2=5.3+1.3+.4*Math.max(0,Math.min(T,40)-1);t+=`Med apnoisk oxygenering blir koldioxiden gränsen: efter ${T>=40?'40':fmt(T,0)} minuter är PaCO₂ ungefär ${fmt(co2,1)} kPa. `;}
+    else if(apo)t+='Apnoisk oxygenering hjälper lite när FRC inte är fylld med syrgas. ';
+    if(pat==='fetma'||pat==='gravid')t+='Höjd huvudända, CPAP under preoxygeneringen och näsgrimma ger mest effekt här.';
+    if(pat==='barn')t+='Barn har liten FRC och hög syrgasförbrukning. Därför används kontrollerad RSI med försiktig maskventilation.';
+    callout('po-res',T<3?'crit':T<5?'warn':'',t);
+  }
+  upd();
+})();
+
+/* ============ 1.3 Gasutbyte ============ */
+(function(){
+  bind(['ga-fio2','ga-co2','ga-pao2','ga-age','ga-alt'],()=>{
+    const fio2=v('ga-fio2')/100,co2=v('ga-co2'),pao2=v('ga-pao2'),age=v('ga-age'),pb=+byId('ga-alt').value;
+    out('ga-fio2',Math.round(fio2*100)+' %');out('ga-co2',fmt(co2,1)+' kPa');out('ga-pao2',fmt(pao2,1)+' kPa');out('ga-age',age+' år');
+    const PA=fio2*(pb-6.3)-co2/.8,aa=PA-pao2,norm=(age/4+4)/7.5,pf=pao2/fio2;
+    const pfc=pf>=40?['ok','normalt eller lätt nedsatt']:pf>=26.7?['warn','motsvarar lätt ARDS']:pf>=13.3?['crit','motsvarar måttlig ARDS']:['crit','motsvarar svår ARDS'];
+    stats('ga-stats',[['PAO₂',fmt(PA,1)+' kPa','alveolärt'],['A–a-differens',fmt(aa,1)+' kPa',`normalt < ${fmt(norm,1)} vid ${age} år`],['P/F-kvot',fmt(pf)+' kPa',`<span class="pill ${pfc[0]}">${pfc[1]}</span>`],['Uppmätt SaO₂',fmt(sat(pao2)*100)+' %','beräknad']]);
+    if(pao2>PA+.5)callout('ga-res','warn','<b>PaO₂ är högre än PAO₂.</b> Det går inte. Kontrollera FiO₂, PaCO₂ eller provet (luftblåsa i sprutan ger falskt värde).');
+    else if(aa<=norm)callout('ga-res','',`<b>Normal A–a-differens.</b> ${pao2<8?'Hypoxemin förklaras av hypoventilation eller låg inandad syrgas, inte av lungan.':'Gasutbytet i lungan fungerar.'}`);
+    else if(aa<norm*3)callout('ga-res','warn','<b>Lätt ökad A–a-differens.</b> Typiskt för V/Q-obalans och den atelektas de flesta får under narkos. Svarar oftast på PEEP och måttlig syrgas.');
+    else callout('ga-res','crit','<b>Stor A–a-differens.</b> Tyder på shunt eller uttalad V/Q-obalans: atelektas, pneumoni, lungödem, endobronkiell tub eller ARDS. Leta orsak och använd PEEP.');
+  });
+  bind(['ga-sh'],()=>{
+    const qs=v('ga-sh')/100;out('ga-sh',Math.round(qs*100)+' %');
+    const W=640,H=320,m={l:56,r:70,t:20,b:46};
+    const F=frame({W,H,m,x:[.21,1],y:[0,90],xt:[.21,.4,.6,.8,1],xf:t=>Math.round(t*100)+' %',yt:[0,20,40,60,80],xl:'FiO₂',yl:'PaO₂ (kPa)'});
+    let s=F.s;
+    [.05,.1,.2,.3,.5].forEach(q=>{const pts=[];for(let f=.21;f<=1.0001;f+=.01)pts.push([f,solvePaO2(f,5.3,q)]);const e=pts.at(-1);
+      s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--line)" stroke-width="2"/><text x="${F.sx(1)+6}" y="${F.sy(e[1])+4}" class="lbls">${Math.round(q*100)} %</text>`;});
+    const pts=[];for(let f=.21;f<=1.0001;f+=.01)pts.push([f,solvePaO2(f,5.3,Math.max(.001,qs))]);
+    s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--accent)" stroke-width="3.5"/>`;
+    byId('ga-fig').innerHTML=svg(W,H,s,'Isoshuntdiagram');
+    const p40=solvePaO2(.4,5.3,Math.max(.001,qs)),p100=solvePaO2(1,5.3,Math.max(.001,qs));
+    byId('ga-txt').innerHTML=`Med ${Math.round(qs*100)} % shunt ger FiO₂ 40 % PaO₂ ungefär <b>${fmt(p40,1)} kPa</b> och FiO₂ 100 % ungefär <b>${fmt(p100,1)} kPa</b>. ${qs>=.3?'Vid så stor shunt hjälper syrgas knappt. Öppna lungan med PEEP, eller åtgärda orsaken.':qs>=.15?'Syrgas hjälper, men allt mindre ju högre du går.':'Syrgas höjer PaO₂ tydligt.'}`;
+  });
+})();
+
+/* ============ 1.4 ODC ============ */
+(function(){
+  const P50N=3.55;
+  bind(['od-t','od-ph','od-typ','od-p'],()=>{
+    const T=v('od-t'),ph=v('od-ph'),f=+byId('od-typ').value,p=v('od-p');
+    out('od-t',fmt(T,1)+' °C');out('od-ph',fmt(ph,2));out('od-p',fmt(p,1)+' kPa');
+    const P50=P50N*Math.pow(10,.48*(7.4-ph))*Math.pow(10,.024*(T-37))*f;
+    const sp=(x,p50)=>sat(x*P50N/p50)*100;
+    const W=640,H=320,m={l:52,r:20,t:20,b:46};
+    const F=frame({W,H,m,x:[0,15],y:[0,100],xt:[0,2,4,6,8,10,12,14],yt:[0,25,50,75,90,100],xl:'PO₂ (kPa)',yl:'Saturation (%)'});
+    let s=F.s;const cur=(p50)=>{const a=[];for(let x=0;x<=15;x+=.05)a.push([x,sp(x,p50)]);return a;};
+    s+=`<path d="${path(cur(P50N),F.sx,F.sy)}" fill="none" stroke="var(--line)" stroke-width="2.5" stroke-dasharray="6 4"/>`;
+    s+=`<path d="${path(cur(P50),F.sx,F.sy)}" fill="none" stroke="var(--blood)" stroke-width="3.5"/>`;
+    s+=`<line x1="${F.sx(0)}" x2="${F.sx(P50)}" y1="${F.sy(50)}" y2="${F.sy(50)}" stroke="var(--muted)" stroke-dasharray="3 3"/><line x1="${F.sx(P50)}" x2="${F.sx(P50)}" y1="${F.sy(50)}" y2="${F.sy(0)}" stroke="var(--muted)" stroke-dasharray="3 3"/><text x="${F.sx(P50)+5}" y="${F.sy(4)}" class="lbls">P50 ${fmt(P50,1)}</text>`;
+    s+=`<circle cx="${F.sx(p)}" cy="${F.sy(sp(p,P50))}" r="7" fill="var(--blood)" stroke="var(--surface)" stroke-width="2"/><circle cx="${F.sx(p)}" cy="${F.sy(sp(p,P50N))}" r="5" fill="none" stroke="var(--muted)" stroke-width="2"/>`;
+    byId('od-fig').innerHTML=svg(W,H,s,'Syrgasdissociationskurva');
+    const sh=P50>P50N*1.04?'högerförskjuten':P50<P50N*.96?'vänsterförskjuten':'normal';
+    stats('od-stats',[['P50',fmt(P50,2)+' kPa','normalt 3,5'],['Kurvan',sh,''],['Saturation vid '+fmt(p,1)+' kPa',fmt(sp(p,P50))+' %','normal kurva: '+fmt(sp(p,P50N))+' %']]);
+  });
+  bind(['do-hb','do-sa','do-pa','do-co'],()=>{
+    const hb=v('do-hb'),sa=v('do-sa')/100,pa=v('do-pa'),co=v('do-co');
+    out('do-hb',hb+' g/L');out('do-sa',Math.round(sa*100)+' %');out('do-pa',pa+' kPa');out('do-co',fmt(co,1)+' L/min');
+    const bound=1.34*hb*sa,diss=.225*pa,ca=bound+diss,do2=co*ca;
+    stats('do-stats',[['Bundet till Hb',fmt(bound)+' ml/L',''],['Löst i plasma',fmt(diss,1)+' ml/L',fmt(diss/ca*100,1)+' % av totalen'],['CaO₂',fmt(ca)+' ml/L','normalt ca 200'],['DO₂',fmt(do2)+' ml/min',do2<600?'<span class="pill crit">kritiskt lågt</span>':do2<850?'<span class="pill warn">lågt</span>':'normalt ca 1000']]);
+    byId('do-txt').innerHTML=`Löst syrgas står för ${fmt(diss/ca*100,1)} % av innehållet. ${pa>30?'Hyperoxi ger bara några extra ml per liter. ':''}${hb<90?'Med lågt Hb är det framför allt Hb och hjärtminutvolym som avgör leveransen. ':''}Syrgasförbrukningen i vila är ungefär 250 ml/min, så normalt levereras ungefär fyra gånger mer än som behövs.`;
+  });
+})();
+
+/* ============ 1.5 CO2 ============ */
+(function(){
+  bind(['co-vt','co-rr','co-pbw','co-app','co-alv','co-vco2'],()=>{
+    const vt=v('co-vt'),rr=v('co-rr'),pbw=v('co-pbw'),app=v('co-app'),alv=v('co-alv')/100,vco2=+byId('co-vco2').value;
+    out('co-vt',vt+' ml');out('co-rr',rr+' /min');out('co-pbw',pbw+' kg');out('co-app',app+' ml');out('co-alv',Math.round(alv*100)+' %');
+    const vdAn=2*pbw,VD=vdAn+app;
+    const VA=vt2=>Math.max(.3,(vt2*(1-alv)-VD)*rr/1000);
+    const va=VA(vt),paco2=clamp(.863*vco2/va/7.5,2,25),et=Math.max(.3,paco2*(1-alv)-.3),mv=vt*rr/1000;
+    stats('co-stats',[['Minutvolym',fmt(mv,1)+' L/min',''],['Alveolär ventilation',fmt(va,1)+' L/min',fmt(va/mv*100)+' % av MV'],['VD/VT',fmt((VD+vt*alv)/vt*100)+' %','normalt ca 30 %'],['PaCO₂',fmt(paco2,1)+' kPa',paco2>6.5?'<span class="pill warn">hyperkapni</span>':paco2<4.5?'<span class="pill warn">hypokapni</span>':'normalt'],['EtCO₂',fmt(et,1)+' kPa','gap '+fmt(paco2-et,1)+' kPa']]);
+    const W=640,H=300,m={l:52,r:110,t:20,b:46};
+    const F=frame({W,H,m,x:[2,20],y:[2,14],xt:[2,4,6,8,10,12,14,16,18,20],yt:[2,4,6,8,10,12,14],xl:'Minutvolym (L/min)',yl:'PaCO₂ (kPa)'});
+    let s=F.s;
+    s+=`<rect x="${F.sx(2)}" y="${F.sy(6)}" width="${F.sx(20)-F.sx(2)}" height="${F.sy(4.5)-F.sy(6)}" fill="var(--ok-soft)"/>`;
+    const curve=(vtc,col,w,lab)=>{const pts=[];for(let M=2;M<=20;M+=.1){const r=M*1000/vtc,va2=Math.max(.3,(vtc*(1-alv)-VD)*r/1000);pts.push([M,clamp(.863*vco2/va2/7.5,2,14)]);}const e=pts.at(-1);
+      s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="${col}" stroke-width="${w}"/><text x="${F.sx(20)+6}" y="${F.sy(e[1])+4}" class="lbls">${lab}</text>`;};
+    curve(vt/2,'var(--line)',2,'VT '+Math.round(vt/2)+' ml');
+    curve(vt,'var(--accent)',3.5,'VT '+vt+' ml');
+    if(mv>=2&&mv<=20)s+=`<circle cx="${F.sx(mv)}" cy="${F.sy(clamp(paco2,2,14))}" r="7" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    byId('co-fig').innerHTML=svg(W,H,s,'PaCO₂ och minutvolym');
+    let t=`Dödrummet är ${fmt(VD)} ml per andetag (${fmt(vdAn)} ml anatomiskt + ${app} ml apparat). Den grå kurvan visar halva tidalvolymen: samma minutvolym ger högre PaCO₂.`;
+    if(vt-VD<150)t+=' <b>Tidalvolymen är nära dödrummet.</b> Nästan ingen luft når alveolerna. Minska apparatdödrummet eller öka tidalvolymen.';
+    if(alv>=.2)t+=' Stort alveolärt dödrum ger stor skillnad mellan PaCO₂ och EtCO₂. Lita inte på EtCO₂ ensamt; ta en artärblodgas.';
+    if(vco2>=400)t+=' Vid malign hypertermi behövs två till fyra gånger normal minutvolym, utöver dantrolen.';
+    byId('co-txt').innerHTML=t;
+  });
+})();
+
+/* ============ 2.1 Mekanik ============ */
+(function(){
+  const SC={Normal:[55,10],'Sekret i tuben':[55,28],Bronkospasm:[50,35],Pneumothorax:[22,12],'Endobronkiell tub':[28,12],Pneumoperitoneum:[33,11]};
+  byId('me-sc').innerHTML=Object.keys(SC).map((k,i)=>`<button class="${i===0?'on':''}">${k}</button>`).join('');
+  seg('me-sc',b=>{const [c,r]=SC[b.textContent];byId('me-c').value=c;byId('me-r').value=r;upd();});
+  function upd(){
+    const C=v('me-c'),R=v('me-r'),VT=v('me-vt'),Fl=v('me-f'),peep=v('me-peep');
+    out('me-c',C+' ml/cmH₂O');out('me-r',R+' cmH₂O/L/s');out('me-vt',VT+' ml');out('me-f',Fl+' L/min');out('me-peep',peep+' cmH₂O');
+    const F=Fl/60,Tf=VT/1000/F,Tp=.4,Ti=Tf+Tp,T=3,tau=R*C/1000;
+    const pres=R*F,pel=VT/C,ppk=peep+pel+pres,ppl=peep+pel;
+    const pt=t=>{if(t<Tf)return peep+pres+F*1000*t/C;if(t<Ti)return ppl;const te=t-Ti;return peep+Math.min(2,pel*.08)*Math.exp(-te/.1);};
+    const ft=t=>{if(t<Tf)return Fl;if(t<Ti)return 0;const te=t-Ti;return -(VT/1000/tau)*Math.exp(-te/tau)*60;};
+    const W=640,H=250,m={l:52,r:20,t:20,b:40},ymax=Math.max(40,Math.ceil((ppk+5)/10)*10);
+    const P=frame({W,H,m,x:[0,T],y:[0,ymax],xt:[0,.5,1,1.5,2,2.5,3],xf:t=>fmt(t,1)+' s',yt:[0,10,20,30,40,50,60].filter(x=>x<=ymax),yl:'Paw (cmH₂O)'});
+    let s=P.s;const pts=[];for(let t=0;t<=T;t+=.005)pts.push([t,pt(t)]);
+    if(ymax>30)s+=`<rect x="${P.sx(0)}" y="${P.sy(ymax)}" width="${P.sx(T)-P.sx(0)}" height="${P.sy(30)-P.sy(ymax)}" fill="var(--crit-soft)" opacity=".6"/><text x="${P.sx(T)-4}" y="${P.sy(30)-6}" text-anchor="end" class="lbls">över 30 cmH₂O</text>`;
+    s+=`<path d="${path(pts,P.sx,P.sy)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+    const lab=(x,y,t,an)=>`<text x="${P.sx(x)}" y="${P.sy(y)-8}" text-anchor="${an}" class="lblm">${t}</text>`;
+    s+=lab(Tf,ppk,'Ptopp '+fmt(ppk),'end')+lab(Ti+.05,ppl+2,'Pplatå '+fmt(ppl),'start');const bx=P.sx(Ti)+40;
+    s+=`<line x1="${bx}" x2="${bx}" y1="${P.sy(ppk)}" y2="${P.sy(ppl)}" stroke="var(--warn)" stroke-width="3"/><line x1="${bx}" x2="${bx}" y1="${P.sy(ppl)}" y2="${P.sy(peep)}" stroke="var(--icv)" stroke-width="3"/>`;
+    s+=`<text x="${bx+6}" y="${(P.sy(ppk)+P.sy(ppl))/2+4}" class="lbls" style="fill:var(--warn)">R × flöde</text><text x="${bx+6}" y="${(P.sy(ppl)+P.sy(peep))/2+4}" class="lbls" style="fill:var(--icv)">VT / C</text>`;
+    const Fq=frame({W,H:170,m:{l:52,r:20,t:14,b:30},x:[0,T],y:[-90,90],yt:[-80,-40,0,40,80],xt:[0,.5,1,1.5,2,2.5,3],xf:t=>fmt(t,1)+' s',yl:'Flöde (L/min)'});
+    let s2=Fq.s;const fp=[];for(let t=0;t<=T;t+=.005)fp.push([t,clamp(ft(t),-90,90)]);
+    s2+=`<line x1="${Fq.sx(0)}" x2="${Fq.sx(T)}" y1="${Fq.sy(0)}" y2="${Fq.sy(0)}" stroke="var(--muted)"/><path d="${path(fp,Fq.sx,Fq.sy)}" fill="none" stroke="var(--icv)" stroke-width="2.5"/>`;
+    byId('me-fig').innerHTML=svg(W,H,s,'Trycket i luftvägen under ett andetag i volymkontroll')+svg(W,170,s2,'Flöde under ett andetag');
+    stats('me-stats',[['Ptopp',fmt(ppk)+' cmH₂O',''],['Pplatå',fmt(ppl)+' cmH₂O',ppl>30?'<span class="pill crit">över 30</span>':''],['Driving pressure',fmt(pel)+' cmH₂O',pel>15?'<span class="pill warn">över 15</span>':'Pplatå − PEEP'],['Ptopp − Pplatå',fmt(pres)+' cmH₂O','resistansdelen']]);
+    if(pres>12&&pel<=15)callout('me-res','warn','<b>Hög resistans.</b> Stor skillnad mellan topp och platå. Leta i tuben och luftvägarna: knick, sekret, bett, bronkospasm. Lägre flöde sänker toppen men förkortar utandningstiden.');
+    else if(pel>15)callout('me-res','crit','<b>Låg compliance.</b> Både topp och platå är höga. Problemet sitter i lungan eller bröstkorgen: atelektas, endobronkiell tub, pneumothorax, buktryck. Sänk tidalvolymen och leta orsaken.');
+    else callout('me-res','','Normal mekanik. Prova scenarierna ovan och se vilken del av trycket som ändras.');
+  }
+  bind(['me-c','me-r','me-vt','me-f','me-peep'],upd);
+})();
+
+/* ============ 2.2 Tidskonstant ============ */
+(function(){
+  bind(['ta-r','ta-c','ta-rr','ta-ie','ta-vt'],()=>{
+    const R=v('ta-r'),C=v('ta-c'),rr=v('ta-rr'),ie=v('ta-ie'),VT=v('ta-vt');
+    out('ta-r',R+' cmH₂O/L/s');out('ta-c',C+' ml/cmH₂O');out('ta-rr',rr+' /min');out('ta-ie','1:'+fmt(ie,ie%1?1:0));out('ta-vt',VT+' ml');
+    const tau=R*C/1000,T=60/rr,Ti=T/(1+ie),Te=T-Ti,x=Math.exp(-Te/tau),trap=VT*x/(1-x),ap=trap/C,fe=-(VT+trap)/1000/tau*x*60;
+    const W=640,H=260,L=50,Rm=14,tot=Math.min(20,3*T),sx=t=>L+t/tot*(W-L-Rm),yl=-Math.max(60,Math.ceil((VT+trap)/1000/tau*60/20)*20),yh=60,sy=f=>16+(yh-clamp(f,yl,yh))/(yh-yl)*(H-46);
+    let s='',pts=[];
+    for(let t=0;t<=tot;t+=.005){const tc=t%T;let f;if(tc<Ti)f=VT/1000/Ti*60;else{const te=tc-Ti;f=-(VT+trap)/1000/tau*Math.exp(-te/tau)*60;}pts.push([t,f]);}
+    s+=`<line x1="${L}" x2="${W-Rm}" y1="${sy(0)}" y2="${sy(0)}" stroke="#7E9A9C" stroke-opacity=".6"/><text x="${L-6}" y="${sy(0)+4}" text-anchor="end" style="fill:#7E9A9C;font:11px var(--f-mono)">0</text><text x="${L-6}" y="${sy(yh)+10}" text-anchor="end" style="fill:#7E9A9C;font:11px var(--f-mono)">${yh}</text><text x="${L-6}" y="${sy(yl)}" text-anchor="end" style="fill:#7E9A9C;font:11px var(--f-mono)">${yl}</text>`;
+    s+=`<path d="${pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ')}" fill="none" stroke="#D4EEEA" stroke-width="2.2"/>`;
+    if(Math.abs(fe)>2)for(let k=1;k*T<=tot+1e-6;k++){const X=sx(k*T);s+=`<line x1="${X}" x2="${X}" y1="${sy(0)}" y2="${sy(fe)}" stroke="#FF6B6B" stroke-width="2" stroke-dasharray="2 2"/><circle cx="${X}" cy="${sy(fe)}" r="4" fill="#FF6B6B"/>`;}
+    for(let t=0;t<=tot;t+=T>4?5:2)s+=`<text x="${sx(t)}" y="${H-8}" text-anchor="middle" style="fill:#7E9A9C;font:11px var(--f-mono)">${fmt(t,0)} s</text>`;
+    s+=`<text x="${L+6}" y="12" style="fill:#7E9A9C;font:600 12px var(--f-mono)">Flöde L/min</text>`;
+    byId('ta-fig').innerHTML=svg(W,H,s,'Flödeskurva med utandning');
+    stats('ta-stats',[['τ = R × C',fmt(tau,2)+' s',''],['Utandningstid',fmt(Te,1)+' s',fmt(Te/tau,1)+' tidskonstanter'],['Instängd volym',fmt(trap)+' ml',''],['Auto-PEEP',fmt(ap,1)+' cmH₂O','ungefär']]);
+    if(ap>=5)callout('ta-res','crit',`<b>Betydande auto-PEEP.</b> Utandningen avbryts vid ${fmt(Math.abs(fe))} L/min (röda punkter). Sänk frekvensen, förläng utandningen och behandla obstruktionen.`);
+    else if(ap>=1.5)callout('ta-res','warn','<b>Lätt auto-PEEP.</b> Utandningsflödet når inte riktigt noll. Följ trycken och blodtrycket.');
+    else callout('ta-res','',`Utandningen hinner klart (${fmt(Te/tau,1)} tidskonstanter). Prova att öka resistansen och frekvensen.`);
+  });
+})();
+
+/* ============ 3.1 Moder ============ */
+(function(){
+  let mode='VC';
+  seg('mo-mode',b=>{mode=b.dataset.m;upd();});
+  function upd(){
+    const C=v('mo-c'),R=v('mo-r'),peep=5;out('mo-c',C+' ml/cmH₂O');out('mo-r',R+' cmH₂O/L/s');
+    const tau=R*C/1000,rr=mode==='PS'?16:14,T=60/rr;let Ti,VT,ppk,f0,tf;
+    if(mode==='VC'){VT=450;Ti=T/3;tf=Ti*.8;f0=VT/1000/tf;ppk=peep+R*f0+VT/C;}
+    else if(mode==='PC'){Ti=T/3;const Pi=15;VT=C*Pi*(1-Math.exp(-Ti/tau));ppk=peep+Pi;f0=Pi/R;}
+    else{const PS=10;Ti=Math.max(.4,tau*Math.log(4));VT=C*PS*(1-Math.exp(-Ti/tau));ppk=peep+PS;f0=PS/R;}
+    const sample=t=>{const tc=t%T;let p,f,vol;
+      if(tc<Ti){
+        if(mode==='VC'){if(tc<tf){f=f0;vol=f0*1000*tc;p=peep+R*f0+vol/C;}else{f=0;vol=VT;p=peep+VT/C;}}
+        else{const Pi=ppk-peep;const trig=mode==='PS'&&tc<.12;p=trig?peep-1.5+tc/.12*1.5:peep+Pi*(1-Math.exp(-tc/.04));f=(Pi/R)*Math.exp(-tc/tau);vol=C*Pi*(1-Math.exp(-tc/tau));if(trig){f*=tc/.12;}}
+      }else{const te=tc-Ti;vol=VT*Math.exp(-te/tau);f=-VT/1000/tau*Math.exp(-te/tau);p=peep;}
+      return [p,f*60,vol];};
+    const W=640,bh=90,gap=24,L=44,Rm=12,tot=2*T,tops=[18,18+bh+gap,18+2*(bh+gap)],H=tops[2]+bh+26,sx=t=>L+t/tot*(W-L-Rm);
+    const S=[];for(let t=0;t<=tot;t+=.01)S.push([t,...sample(t)]);
+    const band=(k,y0,lo,hi,col,lab,zero)=>{const sy=x=>y0+bh-(clamp(x,lo,hi)-lo)/(hi-lo)*bh;
+      return `<line x1="${L}" x2="${W-Rm}" y1="${sy(zero)}" y2="${sy(zero)}" stroke="#7E9A9C" stroke-opacity=".5"/><text x="${L-5}" y="${y0+10}" text-anchor="end" style="fill:#7E9A9C;font:11px var(--f-mono)">${hi}</text><text x="${L-5}" y="${sy(zero)+4}" text-anchor="end" style="fill:#7E9A9C;font:11px var(--f-mono)">${zero}</text><text x="${L+6}" y="${y0-5}" style="fill:${col};font:600 12px var(--f-mono)">${lab}</text><path d="${S.map((q,i)=>(i?'L':'M')+sx(q[0]).toFixed(1)+' '+sy(q[k]).toFixed(1)).join(' ')}" fill="none" stroke="${col}" stroke-width="2.2"/>`;};
+    let s=band(1,tops[0],0,40,'#5CC8F0','Tryck cmH₂O',0)+band(2,tops[1],-80,80,'#D4EEEA','Flöde L/min',0)+band(3,tops[2],0,800,'#F2D36B','Volym ml',0);
+    byId('mo-fig').innerHTML=svg(W,H,s,'Tryck, flöde och volym');
+    stats('mo-stats',[['Ptopp',fmt(ppk)+' cmH₂O',mode==='VC'?'resultat':'inställt'],['Tidalvolym',fmt(VT)+' ml',mode==='VC'?'inställd':'resultat'],['Minutvolym',fmt(VT*rr/1000,1)+' L/min',mode==='PS'?'patienten andas 16/min':'frekvens '+rr],['Inspirationstid',fmt(Ti,2)+' s',mode==='PS'?'slutar vid 25 % av toppflödet':'inställd']]);
+    const t={VC:'<b>Volymkontroll:</b> tidalvolymen ligger fast på 450 ml. Sänk compliance eller höj resistansen och se hur trycket stiger. Flödet är konstant under inspirationen.',
+      PC:'<b>Tryckkontroll:</b> trycket ligger fast på 15 cmH₂O över PEEP. Sänk compliance och se tidalvolymen falla. Flödet är högt i början och avtar. Om flödet inte hinner nå noll i slutet av inspirationen blir tidalvolymen mindre än den kunde vara.',
+      PS:'<b>Tryckunderstöd:</b> patienten startar andetaget (liten tryckdipp) och ventilatorn ger 10 cmH₂O stöd. Andetaget slutar när flödet fallit till 25 % av toppflödet. Hög resistans gör inspirationen längre, låg compliance gör den kortare.'}[mode];
+    callout('mo-txt','',t);
+  }
+  bind(['mo-c','mo-r'],upd);
+})();
+
+/* ============ 3.2 PEEP ============ */
+(function(){
+  const SC={norm:{Cb:48,Crec:10,op:4,n:'Frisk lunga'},obes:{Cb:22,Crec:28,op:11,n:'Fetma + pneumoperitoneum'},ards:{Cb:16,Crec:22,op:13,n:'ARDS'}};
+  let sc='norm';
+  const Cof=(p,q)=>(q.Cb+q.Crec/(1+Math.exp(-(p-q.op)/2)))*(1-.04*Math.max(0,p-(q.op+5)));
+  seg('pe-sc',b=>{sc=b.dataset.s;upd();});
+  function upd(){
+    const p=v('pe-p'),vt=v('pe-vt'),q=SC[sc];out('pe-p',p+' cmH₂O');out('pe-vt',vt+' ml');
+    const C=Cof(p,q),dp=vt/C,pl=p+dp;let best=0,bc=0;for(let x=0;x<=20;x+=.5){const c=Cof(x,q);if(c>bc){bc=c;best=x;}}
+    const W=640,H=300,m={l:52,r:52,t:20,b:46};
+    const F=frame({W,H,m,x:[0,20],y:[0,70],xt:[0,4,8,12,16,20],yt:[0,10,20,30,40,50,60,70],xl:'PEEP (cmH₂O)',yl:'Compliance (ml/cmH₂O)'});
+    let s=F.s;const pts=[];for(let x=0;x<=20;x+=.1)pts.push([x,Cof(x,q)]);
+    s+=`<rect x="${F.sx(0)}" y="${m.t}" width="${F.sx(Math.max(0,q.op-2))-F.sx(0)}" height="${H-m.t-m.b}" fill="var(--warn-soft)" opacity=".7"/><rect x="${F.sx(Math.min(20,q.op+6))}" y="${m.t}" width="${F.sx(20)-F.sx(Math.min(20,q.op+6))}" height="${H-m.t-m.b}" fill="var(--crit-soft)" opacity=".6"/>`;
+    s+=`<text x="${F.sx(Math.max(0,q.op-2)/2)}" y="${m.t+14}" text-anchor="middle" class="lbls">kollaps</text><text x="${(F.sx(Math.min(20,q.op+6))+F.sx(20))/2}" y="${m.t+14}" text-anchor="middle" class="lbls">överdistension</text>`;
+    s+=`<path d="${path(pts,F.sx,F.sy)}" fill="none" stroke="var(--accent)" stroke-width="3"/>`;
+    s+=`<line x1="${F.sx(best)}" x2="${F.sx(best)}" y1="${F.sy(bc)}" y2="${H-m.b}" stroke="var(--ok)" stroke-dasharray="4 3"/><text x="${F.sx(best)+5}" y="${H-m.b-8}" class="lbls" style="fill:var(--ok)">högst compliance</text>`;
+    s+=`<circle cx="${F.sx(p)}" cy="${F.sy(C)}" r="8" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    byId('pe-fig').innerHTML=svg(W,H,s,'Compliance och PEEP');
+    stats('pe-stats',[['Compliance',fmt(C)+' ml/cmH₂O',''],['Driving pressure',fmt(dp,1)+' cmH₂O',dp>15?'<span class="pill crit">över 15</span>':'VT / C'],['Pplatå',fmt(pl,1)+' cmH₂O',pl>30?'<span class="pill crit">över 30</span>':''],['Högst compliance vid',fmt(best)+' cmH₂O','i den här modellen']]);
+    let t;
+    if(p<q.op-2)t=['warn',`<b>För lågt PEEP för ${q.n.toLowerCase()}.</b> Delar av lungan kollapsar i varje utandning. Det ger shunt och skjuvskador när alveolerna öppnas och stängs. Höj PEEP stegvis och följ driving pressure.`];
+    else if(p>q.op+6)t=['crit','<b>För högt PEEP.</b> De öppna delarna överdistenderas, compliance och blodtryck sjunker och dödrummet ökar. Sänk PEEP.'];
+    else t=['',`<b>Rimligt PEEP.</b> Driving pressure ${fmt(dp,1)} cmH₂O. ${sc==='norm'?'En frisk lunga tål låga PEEP-nivåer, men 5 cmH₂O motverkar atelektas.':'Lungan hålls öppen utan att överdistenderas.'}`];
+    callout('pe-res',t[0],t[1]);
+  }
+  bind(['pe-p','pe-vt'],upd);
+})();
+
+/* ============ 3.3 Lungskydd ============ */
+(function(){
+  let sex='m';
+  seg('sk-sex',()=>{sex=byId('sk-sex').querySelector('.on').dataset.s;upd();});
+  function upd(){
+    const h=v('sk-h'),w=v('sk-w'),vt=v('sk-vt');out('sk-h',h+' cm');out('sk-w',w+' kg');out('sk-vt',vt+' ml');
+    const pbw=Math.max(30,(sex==='m'?50:45.5)+.91*(h-152.4)),kg=vt/pbw,lo=6*pbw,hi=8*pbw,bmi=w/Math.pow(h/100,2);
+    const W=640,H=130,m={l:20,r:20,t:30,b:40},mx=14;
+    const F=frame({W,H,m,x:[2,mx],y:[0,1],xt:[2,4,6,8,10,12,14],xf:t=>t+' ml/kg'});
+    let s=F.s.replace(/<line class="axis" x1="20" x2="20"[^>]*\/>/,'');
+    s+=`<rect x="${F.sx(6)}" y="${m.t+8}" width="${F.sx(8)-F.sx(6)}" height="40" fill="var(--ok-soft)"/><rect x="${F.sx(8)}" y="${m.t+8}" width="${F.sx(10)-F.sx(8)}" height="40" fill="var(--warn-soft)"/><rect x="${F.sx(10)}" y="${m.t+8}" width="${F.sx(mx)-F.sx(10)}" height="40" fill="var(--crit-soft)"/>`;
+    s+=`<text x="${F.sx(7)}" y="${m.t+2}" text-anchor="middle" class="lbls">lungskyddande</text>`;
+    const kx=clamp(kg,2,mx),ka=clamp(vt/w,2,mx);
+    s+=`<circle cx="${F.sx(ka)}" cy="${m.t+28}" r="6" fill="none" stroke="var(--muted)" stroke-width="2"/><circle cx="${F.sx(kx)}" cy="${m.t+28}" r="9" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>`;
+    byId('sk-fig').innerHTML=svg(W,H,s,'Tidalvolym per kilo ideal kroppsvikt')+`<p class="muted" style="font-size:.84rem;margin-top:4px">Fylld punkt: ml/kg ideal kroppsvikt. Ring: ml/kg verklig vikt.</p>`;
+    stats('sk-stats',[['Ideal kroppsvikt',fmt(pbw,1)+' kg',`BMI ${fmt(bmi,1)}`],['6–8 ml/kg PBW',`${fmt(Math.round(lo/10)*10)}–${fmt(Math.round(hi/10)*10)} ml`,''],['Inställd VT',fmt(kg,1)+' ml/kg PBW',fmt(vt/w,1)+' ml/kg verklig vikt']]);
+    if(kg>10)callout('sk-res','crit',`<b>För stor tidalvolym.</b> ${fmt(kg,1)} ml/kg ideal kroppsvikt. ${bmi>30?'Vid fetma är det lätt att räkna på verklig vikt, men lungorna är inte större. ':''}Sänk till ungefär ${fmt(Math.round(7*pbw/10)*10)} ml och höj frekvensen.`);
+    else if(kg>8)callout('sk-res','warn',`<b>Något stor tidalvolym.</b> ${fmt(kg,1)} ml/kg. Sikta på 6–8 ml/kg ideal kroppsvikt.`);
+    else if(kg<5.5)callout('sk-res','warn',`<b>Liten tidalvolym.</b> ${fmt(kg,1)} ml/kg. Kontrollera att dödrummet inte tar en för stor del, och att PaCO₂ är acceptabelt.`);
+    else callout('sk-res','',`<b>Lungskyddande tidalvolym.</b> ${fmt(kg,1)} ml/kg ideal kroppsvikt. Kombinera med PEEP och följ driving pressure.`);
+  }
+  bind(['sk-h','sk-w','sk-vt'],upd);
+})();
+
+/* ============ 3.4 Felsökning ============ */
+(function(){
+  const O=['Ökad resistans','Minskad compliance','Läckage eller frånkoppling','Cirkulationen, inte lungan'];
+  const C=[
+    {t:'Volymkontroll under kolecystektomi',v:'Ptopp 21 → 36 cmH₂O. Pplatå 16 → 17. VTe oförändrad. SpO₂ 98 %.',a:0,e:'Bara resistansdelen ökade. Kontrollera om tuben är knickad eller om patienten biter, sug i tuben och lyssna efter ronki.'},
+    {t:'Volymkontroll efter CVK-sättning',v:'Ptopp 21 → 34. Pplatå 16 → 29. SpO₂ 96 → 88 %. Blodtrycket sjunker. Försvagade andningsljud vänster.',a:1,e:'Både topp och platå steg: compliance har fallit. Tillsammans med ensidigt nedsatta andningsljud och fallande blodtryck: tänk pneumothorax.'},
+    {t:'Tryckkontroll under robotkirurgi',v:'Ptopp oförändrad 22. VTe 480 → 310 ml. EtCO₂ stiger långsamt. Inget tryckalarm.',a:1,e:'I tryckkontroll ligger trycket fast. När compliance faller (pneumoperitoneum, Trendelenburg, endobronkiell tub) sjunker tidalvolymen utan tryckalarm. Kontrollera tubläget och höj PEEP eller trycket.'},
+    {t:'Volymkontroll vid lägesändring',v:'Ptopp 20 → 11. VTe 450 → 140 ml. Larm: låg minutvolym. Kapnogrammet blir lågt och oregelbundet.',a:2,e:'Låga tryck och låg utandad volym betyder att luften går någon annanstans: kufflack, glappande koppling eller tub på väg ut. Kontrollera kopplingar, kuff och tubläge.'},
+    {t:'Volymkontroll under höftprotes',v:'EtCO₂ 4,8 → 2,1 kPa med bevarad kurvform. Ptopp och VTe oförändrade. Blodtrycket faller, pulsen stiger.',a:3,e:'Ventilationen är oförändrad men mindre CO₂ når lungan: lungans blodflöde har minskat. Tänk emboli (cement, fett, luft), blödning eller hjärtpåverkan.'},
+    {t:'Volymkontroll hos astmatiker',v:'Ptopp 24 → 42. Pplatå 18 → 25. Flödeskurvan når inte noll före nästa andetag. Blodtrycket sjunker.',a:0,e:'Främst ökad resistans (stor skillnad mellan topp och platå) med auto-PEEP som höjer platån. Sänk frekvensen, förläng utandningen och ge bronkdilaterare.'}
+  ];
+  byId('fe-cases').innerHTML=C.map((c,i)=>`<div class="case"><h3>${c.t}</h3><p class="v">${c.v}</p><div class="seg" data-c="${i}">${O.map((o,j)=>`<button data-j="${j}">${o}</button>`).join('')}</div><p class="fb" id="ffb${i}"></p></div>`).join('');
+  $$('#fe-cases .seg').forEach(sg=>sg.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const c=C[+sg.dataset.c],j=+b.dataset.j;
+    sg.querySelectorAll('button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+    const fb=byId('ffb'+sg.dataset.c);fb.className='fb '+(j===c.a?'good':'bad');fb.textContent=(j===c.a?'Rätt. ':`Inte riktigt, bästa svaret är: ${O[c.a].toLowerCase()}. `)+c.e;}));
+})();
+
+/* ============ Slutprov ============ */
+(function(){
+  const Q=[
+    ['Vad händer med FRC när en vuxen sövs i ryggläge?',['Den ökar','Den minskar med ungefär 1 L jämfört med stående vaken','Den är oförändrad'],1,'Ryggläget tar ungefär 0,8 L och narkosen ytterligare cirka 20 %.'],
+    ['Ungefär hur länge räcker syrgasförrådet hos en frisk vuxen efter god preoxygenering?',['1–2 minuter','Ungefär 8 minuter','Över 30 minuter utan andra åtgärder'],1,'FRC fylld med syrgas räcker ungefär 8 minuter till SpO₂ 90 % hos en frisk 70-kilos vuxen.'],
+    ['Andas luft, PaCO₂ 5 kPa, PaO₂ 8 kPa. Hur stor är A–a-differensen ungefär?',['0 kPa','Ungefär 6 kPa','Ungefär 12 kPa'],1,'PAO₂ = 0,21 × 95 − 5/0,8 ≈ 13,7 kPa. Differensen blir ungefär 5,7 kPa: förhöjd.'],
+    ['Vilken typ av hypoxemi svarar sämst på höjd FiO₂?',['Hypoventilation','Låg V/Q','Stor shunt'],2,'Shuntat blod kommer aldrig i kontakt med alveolgasen.'],
+    ['Vad förskjuter syrgasdissociationskurvan åt vänster?',['Feber','Acidos','Hypotermi'],2,'Hypotermi, alkalos, fetalt Hb och lågt 2,3-DPG förskjuter kurvan åt vänster.'],
+    ['EtCO₂ faller plötsligt från 4,8 till 2 kPa med bevarad kurva. Topptrycket är oförändrat. Vad är troligast?',['Bronkospasm','Minskat blodflöde till lungan','Utmattad koldioxidabsorbent'],1,'Mindre CO₂ når lungan. Tänk lungemboli, blödning eller hjärtstopp.'],
+    ['Ptopp och Pplatå har båda stigit med 12 cmH₂O. Vad är troligast?',['Sekret i tuben','Endobronkiell intubation','Patienten biter på tuben'],1,'När även platån stiger har compliance minskat.'],
+    ['Vad är driving pressure?',['Ptopp − PEEP','Pplatå − PEEP','Ptopp − Pplatå'],1,'Pplatå − PEEP, vilket är lika med VT/C.'],
+    ['Tidskonstanten är 0,6 s. Ungefär hur lång utandningstid behövs för att lungan ska tömmas till 95 %?',['0,6 s','1,8 s','6 s'],1,'Tre tidskonstanter ger ungefär 95 % tömning.'],
+    ['Vad händer med tidalvolymen i tryckkontroll när compliance halveras?',['Den ökar','Den halveras ungefär','Den är oförändrad'],1,'Med fast tryck är volymen proportionell mot compliance.'],
+    ['Man, 180 cm, 120 kg. Vilken tidalvolym är lungskyddande?',['450–600 ml','720–960 ml','300 ml'],0,'PBW = 50 + 0,91 × (180 − 152,4) ≈ 75 kg. 6–8 ml/kg ger 450–600 ml.'],
+    ['Vad visade PROVHILO och PROBESE om högt PEEP med rutinmässiga rekryteringsmanövrar?',['Färre lungkomplikationer','Ingen minskning av lungkomplikationer, men mer hypotension','Högre dödlighet'],1,'Rutinmässiga manövrar gav ingen vinst men mer hypotension. Använd dem vid behov.']
+  ];
+  let ans={};
+  function render(){
+    byId('qz').innerHTML=Q.map((q,i)=>`<div class="check" style="border-style:solid;border-color:var(--line)"><p style="font-weight:600"><span class="mono" style="color:var(--accent)">${i+1}.</span> ${q[0]}</p><div class="opts">${q[1].map((o,j)=>`<button data-q="${i}" data-j="${j}" class="${ans[i]!==undefined?(j===q[2]?'right':(j===ans[i]?'wrong':'')):''}">${o}</button>`).join('')}</div><p class="fb ${ans[i]===undefined?'':ans[i]===q[2]?'good':'bad'}">${ans[i]===undefined?'':(ans[i]===q[2]?'Rätt. ':'Fel. ')+q[3]}</p></div>`).join('');
+    const n=Object.keys(ans).length,c=Object.entries(ans).filter(([i,j])=>Q[i][2]===j).length;
+    byId('qz-score').innerHTML=`Resultat: <b>${c}</b> rätt av ${n} besvarade (${Q.length} frågor)${n===Q.length?(c>=11?' · Utmärkt!':c>=8?' · Godkänt':' · Repetera lektionerna och försök igen'):''}`;
+  }
+  byId('qz').addEventListener('click',e=>{const b=e.target.closest('button[data-q]');if(!b)return;const i=+b.dataset.q;if(ans[i]!==undefined)return;ans[i]=+b.dataset.j;render();});
+  byId('qz-reset').addEventListener('click',()=>{ans={};render();});
+  render();
+})();
+
+buildFoots();
+window.addEventListener('hashchange',route);
+route();
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body></html>

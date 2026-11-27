@@ -1,0 +1,1191 @@
+<!doctype html><html lang="sv"><head><meta charset="utf-8"><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>Fallsimulator</title>
+<meta name="theme-color" content="#0A746F">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anestesiskolan">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+</head><body>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Source+Sans+3:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Roboto+Condensed:wght@400;700&display=swap">
+<style>
+/* Fallsimulator, utbruten ur Perioperativ vätskeskola. Mörk monitor, ljusa åtgärdskort. */
+:root{
+  --bg:#F2F6F6; --surface:#FFFFFF; --surface2:#E8EFEF; --ink:#13262A; --muted:#536A6E; --line:#D2DEDF;
+  --accent:#0A746F; --accent-ink:#FFFFFF; --accent-soft:#D6EDEA;
+  --icv:#3462A8; --isf:#2C977B; --plasma:#C48E0C; --blood:#B0322A;
+  --ok:#2A814C; --warn:#A86400; --crit:#BC3127;
+  --ok-soft:#E0F1E6; --warn-soft:#FAEED8; --crit-soft:#F8E0DD;
+  --mon:#0D191B; --mon2:#152427; --mon-ink:#D4EEEA; --mon-dim:#7E9A9C;
+  --hr:#4BD67F; --map:#FF6B6B; --spo2:#5CC8F0; --tmp:#F2D36B;
+  --f-display:"Sora",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-body:"Source Sans 3",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"Cascadia Mono",Consolas,monospace;
+  --r:10px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0E1719; --surface:#152225; --surface2:#1C2C30; --ink:#E2ECEC; --muted:#93A9AC; --line:#2A3D41;
+  --accent:#3EC2B7; --accent-ink:#06201E; --accent-soft:#17383A;
+  --icv:#76A2E6; --isf:#55C5A6; --plasma:#E8B93C; --blood:#EA6158;
+  --ok:#5BC583; --warn:#E5A23E; --crit:#F0736A;
+  --ok-soft:#173322; --warn-soft:#3A2C12; --crit-soft:#3D1E1B;
+  --mon:#081012; --mon2:#0F1C1F; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.2;margin:0}
+h1{font-size:clamp(1.6rem,3.2vw,2.15rem);font-weight:700;letter-spacing:-.01em}
+h2{font-size:1.3rem;font-weight:600;margin-top:.4rem}
+h3{font-size:1.02rem;font-weight:600}
+p{margin:0}
+a{color:var(--accent)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2.5px solid var(--accent);outline-offset:2px}
+.mono,output,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+main{padding-block:28px 80px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));min-width:0}
+.wrap{max-width:1120px;margin:0 auto;display:grid;gap:20px}
+.eyebrow{font-size:.75rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.lead{font-size:1.12rem;color:var(--ink);max-width:72ch}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:grid;gap:16px;min-width:0}
+.card > h2{margin:0}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 var(--r) var(--r) 0;font-size:.98rem}
+.callout.warn{border-color:var(--warn);background:var(--warn-soft)}
+.callout.crit{border-color:var(--crit);background:var(--crit-soft)}
+.callout b{font-weight:700}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.btn.ghost{background:transparent}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{padding:10px 12px;border-radius:8px;background:var(--surface2);display:grid;gap:2px;min-width:0}
+.stat small{font-size:.76rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.stat b{font-family:var(--f-mono);font-size:1.25rem;font-weight:600;font-variant-numeric:tabular-nums}
+.stat i{font-style:normal;font-size:.8rem;color:var(--muted)}
+/* Simulator */
+.sim{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:14px}
+@media (max-width:760px){.sim{grid-template-columns:1fr}}
+.monitor{background:var(--mon);color:var(--mon-ink);border-radius:12px;padding:14px;display:grid;gap:10px;font-family:var(--f-mono)}
+.mon-top{display:flex;justify-content:space-between;font-size:.8rem;color:var(--mon-dim);gap:8px;flex-wrap:wrap}
+.mon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.mv{background:var(--mon2);border-radius:8px;padding:8px 10px;display:grid}
+.mv small{font-size:.7rem;letter-spacing:.08em;color:var(--mon-dim)}
+.mv b{font-size:1.9rem;line-height:1.1;font-weight:600}
+.mv span{font-size:.72rem;color:var(--mon-dim)}
+.mon-field{font-family:var(--f-body);font-size:.9rem;background:var(--mon2);border-radius:8px;padding:8px 10px;color:var(--mon-ink)}
+.spark{width:100%;height:56px;display:block}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.act{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 9px;text-align:left;cursor:pointer;display:grid;gap:1px;font-size:.88rem;line-height:1.25}
+.act small{color:var(--muted);font-size:.76rem}
+.act:hover{border-color:var(--accent)}
+.act.on{background:var(--accent-soft);border-color:var(--accent)}
+.act:disabled{opacity:.45;cursor:not-allowed}
+.acthead{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;grid-column:1/-1;margin-top:4px}
+.labs{display:grid;gap:8px}
+.lab{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:.88rem;display:grid;gap:4px;background:var(--surface)}
+.lab .kv{display:flex;flex-wrap:wrap;gap:4px 14px;font-family:var(--f-mono);font-size:.84rem}
+.log{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:280px;overflow:auto;font-size:.88rem;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.log li{display:grid;grid-template-columns:52px 1fr;gap:6px}
+.log li b{font-family:var(--f-mono);color:var(--muted);font-weight:600}
+.log li.ev span{font-weight:600}
+.fbk{display:grid;gap:6px}
+.fbk div{display:grid;grid-template-columns:22px 1fr;gap:6px;font-size:.95rem}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+/* Vyer: fallval, fallbeskrivning, simulering */
+.view{display:grid;gap:20px}
+[hidden]{display:none!important}
+.hero{display:grid;gap:12px;padding:4px 0}
+.hero h1{font-size:clamp(2rem,4.6vw,2.8rem);letter-spacing:-.02em}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px}
+.casecard{border:1px solid var(--line);background:var(--surface);border-radius:var(--r);padding:16px;display:grid;gap:8px;align-content:start;text-decoration:none;color:var(--ink)}
+.casecard:hover{border-color:var(--accent)}
+.casecard h2{font-size:1.15rem;margin:0}
+.casecard .who{color:var(--muted);font-size:.92rem}
+.casecard p{font-size:.96rem}
+.casecard .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:.8rem;color:var(--muted);margin-top:4px}
+.tag{display:inline-block;padding:2px 9px;border-radius:999px;font-size:.76rem;font-weight:700;background:var(--accent-soft);color:var(--accent);letter-spacing:.02em;justify-self:start}
+.dots{letter-spacing:2px;color:var(--accent)}
+.brief{display:grid;gap:18px;max-width:800px}
+.brief .who{color:var(--muted);font-size:1rem;margin-top:-8px}
+.facts{margin:0;padding-left:1.2em;display:grid;gap:6px}
+.back{font-size:.95rem;text-decoration:none;justify-self:start}
+.btn.big{font-size:1.08rem;padding:11px 30px}
+.muted{color:var(--muted);font-size:.92rem}
+/* Fast sidhuvud i simuleringen; kompakt statusrad visas när monitorn skrollats ur bild */
+#v-sim{gap:16px}
+.simhead{position:sticky;top:0;z-index:10;background:var(--bg);margin:-28px -16px 0;padding:12px 16px 10px;border-bottom:1px solid var(--line);display:grid;gap:10px}
+.sh-top{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px}
+.sh-back{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;text-decoration:none;color:var(--ink);background:var(--surface);font-size:.9rem;white-space:nowrap}
+.sh-back:hover,.sh-info:hover{border-color:var(--accent)}
+.sh-title{display:grid;min-width:0;line-height:1.2}
+.sh-title small{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;font-weight:700;color:var(--accent)}
+.sh-title b{font-family:var(--f-display);font-size:1.12rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sh-info{height:36px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);cursor:pointer;font-size:.9rem;white-space:nowrap}
+.sh-info i{font-style:normal;display:inline-block;transition:transform .2s;color:var(--muted)}
+.sh-info[aria-expanded="true"]{background:var(--accent-soft);border-color:var(--accent)}
+.sh-info[aria-expanded="true"] i{transform:rotate(180deg)}
+.sh-vitals{display:none;position:absolute;left:16px;right:16px;top:calc(100% + 6px);box-shadow:0 6px 18px rgba(0,0,0,.22);background:var(--mon);color:var(--mon-ink);border-radius:10px;padding:7px 8px 7px 12px;font-family:var(--f-mono);align-items:center;gap:4px 18px;flex-wrap:wrap}
+.simhead.compact .sh-vitals{display:flex}
+.sh-vitals span{display:inline-flex;gap:6px;align-items:baseline;font-size:.72rem;letter-spacing:.06em;color:var(--mon-dim);white-space:nowrap}
+.sh-vitals span b{font-size:1.05rem;font-weight:600;letter-spacing:0}
+.sh-vitals .btn{margin-left:auto;padding:5px 14px;font-size:.88rem;font-family:var(--f-body)}
+@media (max-width:560px){.sh-back span{display:none}.sh-vitals{gap:2px 12px}.sh-vitals .btn{width:100%;margin-left:0}}
+.mini{gap:10px}
+.mini p{max-width:75ch}
+.fbk .i span:first-child{color:var(--muted)}
+.groups{display:grid;gap:26px}
+.group{display:grid;gap:12px}
+.grouph{font-size:1.2rem;margin:0}
+
+/* Ventilation */
+.vent{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:14px}
+@media (max-width:860px){.vent{grid-template-columns:1fr}}
+.vcol{display:grid;gap:12px;align-content:start;min-width:0}
+.pm-top{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font:600 .72rem var(--f-mono);letter-spacing:.06em;color:var(--mon-dim)}
+.pm-lim{grid-column:1/-1;font:.72rem var(--f-mono);color:var(--mon-dim);line-height:1.4}
+.pmon{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;padding:10px}
+.pmon .mv b{font-size:1.6rem}
+@media (max-width:560px){.pmon{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.wave{width:100%;height:auto;display:block}
+.wave text{font:12px var(--f-mono);fill:var(--mon-dim)}
+.wave .wl{font:600 13px var(--f-mono)}
+.wbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font:12px var(--f-mono);color:var(--mon-dim)}
+.wseg button{padding:3px 10px;font-size:.78rem}
+.meas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+@media (max-width:560px){.meas{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.ms{background:var(--mon2);border-radius:8px;padding:6px 9px;display:grid;align-content:start;min-width:0}
+.ms small{font-size:.64rem;letter-spacing:.07em;color:var(--mon-dim)}
+.ms b{font-size:1.2rem;font-weight:600;line-height:1.25}
+.ms i{font-style:normal;font-size:.68rem;color:var(--mon-dim)}
+.ms .bad{color:var(--map)}
+.alarms{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:2px}
+.al{font:600 .78rem/1.2 var(--f-mono);padding:4px 9px;border-radius:4px;cursor:help}
+.al.w{background:#D93A32;color:#fff}.al.c{background:#F2C94C;color:#1B1B1B}.al.n{background:#2F8FB8;color:#fff}
+.al.none{background:transparent;color:var(--mon-dim);border:1px solid var(--mon2);cursor:default}
+.ms.lim{grid-column:1/-1}.ms.lim i{font-size:.72rem;line-height:1.35}
+.ms.hold{grid-column:span 2;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px 8px}
+.ms.hold > small{grid-column:1/-1}
+.ms.hold > i.hint{grid-column:1/-1;font-size:.76rem;padding:4px 0}
+.ms.hold div{display:grid}
+@media (max-width:560px){.ms.hold{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.vset{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px}
+.vset h3{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-family:var(--f-body);font-weight:700}
+.seg{display:flex;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 13px;cursor:pointer;font-size:.92rem;line-height:1.3}
+.seg button:hover{border-color:var(--accent)}
+.seg button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.vset .seg button{flex:1}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) 36px 84px 36px;align-items:center;gap:6px}
+.srow span{display:grid;line-height:1.2;font-weight:600;font-size:.92rem}
+.srow span small{font-weight:400;color:var(--muted);font-size:.76rem}
+.srow button{height:34px;border:1px solid var(--line);border-radius:8px;background:var(--surface2);cursor:pointer;font-size:1.15rem;line-height:1}
+.srow button:hover{border-color:var(--accent)}
+.srow button:disabled{opacity:.4;cursor:not-allowed}
+.srow output{text-align:center;font-weight:600;font-size:1.02rem}
+.vent{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:860px){.vent{grid-template-columns:minmax(0,1fr)}}
+.devs{grid-column:1/-1;display:grid;gap:14px;min-width:0}
+.dev{display:grid;gap:6px;min-width:0}
+.devcap{display:flex;justify-content:space-between;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:.8rem;color:var(--muted);line-height:1.35}
+.devcap b{color:var(--ink);font-weight:600}
+/* ---- Zeus / Infinity C700 ---- */
+.zeus{--z-bg:#2B353D;--z-panel:#222B32;--z-line:#3A464F;--z-ink:#E9EEF1;--z-dim:#97A4AE;--z-co2:#E6CF7A;--z-paw:#43C9BD;--z-flow:#EDEFF0;--z-teal:#2FA597;
+  --mon-dim:#97A4AE;--mon2:#222B32;--mon-ink:#E9EEF1;
+  background:var(--z-bg);color:var(--z-ink);border:10px solid #E6E9EB;border-bottom-width:16px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.18);
+  font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
+.z-head{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:stretch;background:#33404A;padding:6px 10px;border-bottom:1px solid var(--z-line)}
+.z-pat{display:flex;gap:8px;align-items:center;min-width:0}
+.z-pat div{display:grid;line-height:1.15;min-width:0}.z-pat b{font-size:.95rem}.z-pat small{font-size:.78rem;color:var(--z-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.z-fig{color:var(--z-dim);font-size:.8rem}
+.z-alarm{min-height:44px;padding:3px 8px;font-size:.88rem;line-height:1.25;display:grid;align-content:center;border-radius:2px}
+.z-alarm.z-w{background:#D3302B;color:#fff}.z-alarm.z-c{background:#F1C619;color:#111}.z-alarm.z-n{background:#3FC2AE;color:#0d2522}
+.z-alarm div{cursor:help}
+.z-clock{display:grid;text-align:right;line-height:1.15}.z-clock b{font-size:1.15rem}.z-clock small{color:var(--z-dim)}
+.z-body{display:grid;grid-template-columns:minmax(150px,.75fr) minmax(0,2.6fr) minmax(170px,.9fr);min-width:0}
+.z-left{border-right:1px solid var(--z-line);padding:6px;display:grid;gap:8px;align-content:start}
+.zloop{width:100%;height:auto;display:block}.zloop text{font-size:10px;fill:var(--z-dim);font-family:inherit}.zloop .ax{stroke:var(--z-dim);stroke-opacity:.6}
+.z-cr{display:grid;grid-template-columns:1fr 1fr;gap:4px}.z-cr div{display:grid;line-height:1.1}
+.z-cr small,.z-o2 small{font-size:.8rem;color:var(--z-ink)}.z-cr b{font-size:1.1rem}.z-cr i,.z-o2 i{font-style:normal;font-size:.7rem;color:var(--z-dim)}
+.z-o2{display:grid;gap:0;border-top:1px solid var(--z-line);padding-top:6px}.z-o2 div{display:flex;gap:10px;align-items:baseline}.z-o2 b{font-size:1.7rem;font-weight:400;line-height:1.05}
+.z-wave{padding:4px 2px;min-width:0}
+.z-wave .wave text{font-family:"Roboto Condensed",Arial,sans-serif}
+.z-right{border-left:1px solid var(--z-line);display:grid;align-content:stretch}
+.zp{padding:6px 8px;border-bottom:1px solid var(--z-line);display:grid;gap:2px;align-content:start}
+.zh{display:flex;gap:10px;align-items:baseline}.zh span{font-weight:700;font-size:.95rem}.zh i{font-style:normal;font-size:.72rem;color:var(--z-dim)}
+.zg{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}
+.zbig{display:grid;line-height:1}.zbig i{font-style:normal;font-size:.72rem;color:var(--z-dim)}.zbig b{font-size:2.6rem;font-weight:400;letter-spacing:-.01em}
+.zsm{display:grid;gap:1px;text-align:right}.zs{display:grid;line-height:1.05}.zs small{font-size:.66rem;color:var(--z-dim)}.zs b{font-size:1.05rem;font-weight:400}
+.z-co2 .zh span,.z-co2 b{color:var(--z-co2)}.z-paw .zh span,.z-paw b{color:var(--z-paw)}.z-mv .zh span,.z-mv b{color:var(--z-ink)}
+.zp.zal-w{background:#D3302B}.zp.zal-w b,.zp.zal-w .zh span,.zp.zal-w i,.zp.zal-w small{color:#fff}
+.zp.zal-c{background:#F1C619}.zp.zal-c b,.zp.zal-c .zh span,.zp.zal-c i,.zp.zal-c small{color:#111}
+.z-foot{display:grid;grid-template-columns:auto 1fr;border-top:1px solid var(--z-line);background:var(--z-panel)}
+.z-mode{background:var(--z-teal);color:#fff;font-size:1rem;padding:8px 14px;display:grid;align-content:center}
+.z-sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr))}
+.z-sets div{display:grid;padding:5px 10px;border-left:1px solid var(--z-line);line-height:1.1}
+.z-sets small{font-size:.75rem;color:var(--z-dim)}.z-sets small i{font-style:normal;font-size:.68rem}.z-sets b{font-size:1.25rem;font-weight:400}
+@media (max-width:820px){.z-body{grid-template-columns:minmax(0,1fr) minmax(150px,.55fr)}.z-left{display:none}}
+@media (max-width:560px){.zeus{border-width:6px}.z-head{grid-template-columns:1fr auto}.z-alarm{grid-column:1/-1;grid-row:2}
+  .z-body{grid-template-columns:1fr}.z-right{grid-row:1;grid-template-columns:repeat(3,minmax(0,1fr));border-left:0;border-bottom:1px solid var(--z-line)}
+  .zp{border-bottom:0;border-right:1px solid var(--z-line)}.zg{grid-template-columns:1fr}.zsm{text-align:left;grid-template-columns:1fr 1fr}.zbig b{font-size:1.9rem}
+  .z-foot{grid-template-columns:1fr}}
+/* ---- Philips IntelliVue X3 ---- */
+.x3{--x-ecg:#3BE25A;--x-abp:#FF4D4D;--x-sp:#2ED3F2;--x-tmp:#3BE25A;background:#0B0E10;color:#E8EEF0;border:12px solid #1A1C1E;border-radius:14px;
+  box-shadow:0 0 0 2px #CFD3D6,0 2px 10px rgba(0,0,0,.18);font-family:"Roboto Condensed","Arial Narrow",Arial,sans-serif;overflow:hidden}
+.x3-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;background:#20262B;padding:4px 10px;min-height:34px}
+.x3-pat{font-size:.85rem;color:#C9D1D6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.x3-pat b{color:#fff}
+.x3-alarm{display:flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.x3a{font-size:.95rem;font-weight:700;padding:2px 12px;border-radius:2px;cursor:help}
+.x3a.r{background:#E0261F;color:#fff}.x3a.y{background:#F7D21A;color:#111}
+.x3-clock{font-size:.95rem;font-weight:700}
+.x3-body{display:grid}
+.x3-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,210px);border-top:1px solid #2A3136;min-height:78px}
+.x3w{position:relative;min-width:0;padding:2px 0}
+.x3w svg{width:100%;height:74px;display:block}.x3w path{stroke-width:2;stroke-linejoin:round}.x3w .gl{stroke:currentColor;stroke-opacity:.35;stroke-dasharray:3 5;vector-effect:non-scaling-stroke}
+.x3l{position:absolute;left:6px;top:2px;font-size:.85rem;font-weight:700}
+.x3sc{position:absolute;right:4px;font-size:.68rem;opacity:.8}.x3sc.t{top:2px}.x3sc.b{bottom:2px}
+.x3n{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 8px;padding:4px 10px;border-left:1px solid #2A3136;position:relative}
+.x3lab{font-size:.9rem;font-weight:700;align-self:start;display:grid;line-height:1.1}.x3lab i{font-style:normal;font-weight:400;font-size:.62rem;opacity:.85}
+.x3n > b{font-size:2.9rem;font-weight:700;line-height:1;text-align:right;letter-spacing:-.02em}
+.x3n > b.mid{font-size:1.9rem}.x3n > b small{display:block;font-size:1.15rem;font-weight:700}
+.x3puls{grid-column:1/-1;text-align:right;font-size:.78rem}.x3puls b{font-size:1.05rem}
+.x3-row.hr{color:var(--x-ecg)}.x3-row.abp{color:var(--x-abp)}.x3-row.sp{color:var(--x-sp)}.x3-row.tp{color:var(--x-tmp);min-height:56px}
+.x3w path{stroke:currentColor}
+.x3fl{animation:x3fl 1s steps(2,start) infinite}
+@keyframes x3fl{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.x3fl{animation:none;text-decoration:underline}.swp{display:none}}
+.x3hb{font-size:.8rem;opacity:.15;animation:x3hb 1s linear infinite}
+@keyframes x3hb{0%,18%{opacity:1}30%,100%{opacity:.15}}
+@media (max-width:560px){.x3{border-width:6px}.x3-row{grid-template-columns:minmax(0,1fr) 118px}.x3n{padding:4px 6px}.x3n > b{font-size:2rem}.x3n > b.mid{font-size:1.2rem}.x3n > b small{font-size:.85rem}
+  .x3-head{grid-template-columns:1fr auto}.x3-alarm{grid-column:1/-1;grid-row:2;justify-content:flex-start}}
+.sim-trend{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sim-trend div{background:var(--mon2);border-radius:8px;padding:6px 10px;display:grid}.sim-trend small{font-size:.7rem;letter-spacing:.06em;color:var(--mon-dim)}.sim-trend .spark{width:100%;height:40px}
+</style>
+
+<main><div class="wrap">
+
+<section class="view" id="v-home" hidden>
+  <header class="hero">
+    <a class="back" href="./">← Anestesiskolan</a>
+    <p class="eyebrow">Fallsimulator · Blödning och ventilation</p>
+    <h1>Välj ett fall</h1>
+    <p class="lead">Varje fall körs i korta tidssteg. Du ställer in, behandlar och undersöker, och får återkoppling när fallet är slut.</p>
+  </header>
+  <div class="groups" id="cases"></div>
+  <div class="callout warn">Förenklad modell för att visa principer: utspädning, citrat, hypotermi, fibrinolys och blodtrycksmål. Siffrorna är inte exakta. Följ lokala riktlinjer.</div>
+</section>
+
+<section class="view" id="v-brief" hidden></section>
+
+<section class="view" id="v-sim" hidden>
+  <div class="simhead" id="simhead">
+    <div class="sh-top">
+      <a class="sh-back" href="#" aria-label="Tillbaka till alla fall">←<span>Alla fall</span></a>
+      <div class="sh-title"><small id="sim-tag"></small><b id="sim-title"></b></div>
+      <button class="sh-info" id="sim-info" aria-expanded="false" aria-controls="sim-brief">Fallbeskrivning <i>▾</i></button>
+    </div>
+    <div class="sh-vitals" id="sim-vitals" aria-hidden="true"></div>
+  </div>
+  <div class="card mini" id="sim-brief" hidden></div>
+  <div class="card" id="sim-sum" hidden></div>
+  <div class="sim">
+    <div style="display:grid;gap:12px;min-width:0;align-content:start">
+      <div class="monitor" id="sim-mon"></div>
+      <div class="labs" id="sim-labs"></div>
+    </div>
+    <div style="display:grid;gap:10px;align-content:start;min-width:0">
+      <div class="acts" id="sim-acts"></div>
+      <div class="row"><button class="btn primary" id="sim-step">Kör 5 minuter ▸</button><button class="btn ghost" id="sim-reset">Börja om</button></div>
+      <ol class="log" id="sim-log"></ol>
+    </div>
+  </div>
+</section>
+
+<section class="view" id="v-vent" hidden>
+  <div class="simhead" id="vhead">
+    <div class="sh-top">
+      <a class="sh-back" href="#" aria-label="Tillbaka till alla fall">←<span>Alla fall</span></a>
+      <div class="sh-title"><small id="vv-tag"></small><b id="vv-title"></b></div>
+      <button class="sh-info" id="vv-info" aria-expanded="false" aria-controls="vv-brief">Fallbeskrivning <i>▾</i></button>
+    </div>
+    <div class="sh-vitals" id="vv-vitals" aria-hidden="true"></div>
+  </div>
+  <div class="card mini" id="vv-brief" hidden></div>
+  <div class="card" id="vv-sum" hidden></div>
+  <div class="vent">
+    <div class="devs"><div class="dev" id="vv-pmon"></div><div class="dev" id="vv-panel"></div></div>
+    <div class="vcol">
+      <div class="vset" id="vv-set"></div>
+      <div class="labs" id="vv-labs"></div>
+    </div>
+    <div class="vcol">
+      <div class="acts" id="vv-acts"></div>
+      <div class="row"><button class="btn primary" id="vv-step">Kör 2 minuter ▸</button><button class="btn ghost" id="vv-reset">Börja om</button></div>
+      <ol class="log" id="vv-log"></ol>
+    </div>
+  </div>
+</section>
+
+</div></main>
+
+<script>
+/* ============ Hjälpfunktioner ============ */
+const byId=id=>document.getElementById(id);
+const fmt=(n,d=0)=>Number(n).toLocaleString('sv-SE',{minimumFractionDigits:d,maximumFractionDigits:d});
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+
+/* ============ Fall ============ */
+const BASE={kind:'bleed',stepMin:5,baseMap:84,hrBase:80,hrGain:175,comp:.05,overD:-.1,fibCrit:2,fibGoal:1.5,fibUse:0,lys:.25,hbGoal:65,crystMax:2000,lakMap:60,steps:14,
+  mapAdj:()=>0,onAfter:()=>{},extraActs:[],extraFb:()=>[],dryTxt:'Torrt operationsfält.',mapRule:{},mapFb:null,txa:'trauma'};
+const CASES=[
+{id:'buk',title:'Blödande buktrauma',tag:'Trauma',lvl:1,
+ who:'35-årig man, 80 kg',
+ one:'Trubbigt buktrauma med misstänkt mjältruptur. Går direkt till laparotomi.',
+ story:'Mannen körde omkull med motorcykel och slog magen mot styret. Ambulansen hittade honom blek och kallsvettig. FAST visar fri vätska i buken och han förs direkt till operation.',
+ facts:['Frisk sedan tidigare, inga läkemedel.','Prehospitalt: 1000 ml Ringer-acetat, inga blodprodukter.','Vaken men orolig vid ankomst. Ingen skallskada.','Kirurgen räknar med blödningskontroll efter ungefär 30 minuter.'],
+ init:{ebv:5600,bv:4600,hb:132,fib:2.7,plt:230,fac:90,ca:1.15,temp:35.8,lak:3.4,cryst:1000,loss:1400},
+ surg:t=>t<6?330:t<7?140:35,controlT:7,
+ events:{6:'Kirurgen har klämt mjälthilus. Splenektomi pågår.',7:'Kirurgisk blödningskontroll uppnådd.'},
+ field0:'Kirurgen öppnar buken. Blod i hela bukhålan.',bleedTxt:'Kraftig blödning från mjälthilus.',log0:'Laparotomi startar.',
+ txa:'trauma',mapRule:{hi:80},
+ mapFb:h=>h.hi<2?[true,'Permissiv hypotension före blödningskontroll.']:[false,'MAP låg över 80 under okontrollerad blödning. Högre tryck ökar blödningen. Sikta på MAP 50–60 tills kirurgen har kontroll (inte vid skallskada).']},
+
+{id:'skalle',title:'Multitrauma med skallskada',tag:'Trauma',lvl:2,
+ who:'24-årig kvinna, 62 kg',
+ one:'Svår skallskada och instabil bäckenfraktur. Här gäller andra blodtrycksmål.',
+ story:'Kvinnan föll av en häst i full galopp. Hon var medvetslös på plats (GCS 7) och intuberades av ambulansen. CT visar ett tunt subduralhematom och kontusioner, och en instabil bäckenfraktur med kontrastläckage. Hon förs till hybridsal för bäckenpackning och embolisering.',
+ facts:['Intuberad och kontrollerat ventilerad. Bäckengördel på plats.','Prehospitalt: 1000 ml Ringer-acetat.','Neurokirurgen bedömer att hematomet inte behöver opereras nu, men trycket i skallen kan stiga.','Packning beräknas vara klar efter ungefär 20 minuter och embolisering efter ungefär 30 minuter.'],
+ init:{ebv:4030,bv:3150,hb:114,fib:2.2,plt:205,fac:80,ca:1.10,temp:35.4,lak:3.8,cryst:1000,loss:1250},
+ surg:t=>t<4?230:t<6?95:25,controlT:6,
+ events:{4:'Preperitoneal bäckenpackning klar. Blödningen avtar.',6:'Embolisering av blödande kärl i bäckenet. Blödningskontroll uppnådd.'},
+ field0:'Hematom i bäckenet. Kontrastläckage på angiografin.',bleedTxt:'Pågående blödning från bäckenet.',dryTxt:'Ingen synlig blödning. Angiografin är ren.',log0:'Bäckenpackning påbörjas i hybridsal.',
+ txa:'tbi',mapRule:{lo:80,loAll:true},
+ onAfter:S=>{S.lowCpp=S.map<70?(S.lowCpp||0)+1:0;if(S.lowCpp===2&&!S.flags.pupil){S.flags.pupil=1;simLog('Vänster pupill har vidgats något. Misstänkt stigande tryck i skallen.',true);}},
+ mapFb:h=>h.lo===0?[true,'MAP hölls på minst 80 hela tiden. Det skyddar hjärnans perfusion vid skallskada.']:[false,`MAP var under 80 vid ${h.lo} av mätpunkterna. Vid svår skallskada ökar redan en kort period med hypotension risken för död kraftigt. Permissiv hypotension gäller inte här: ge blod, plasma och noradrenalin för MAP ≥ 80.`],
+ extraFb:S=>[[S.hist.minSpo2>=94,S.hist.minSpo2>=94?'Ingen hypoxi.':'SpO₂ sjönk under 94 %. Hypoxi skadar hjärnan ytterligare.']]},
+
+{id:'pph',title:'Postpartumblödning',tag:'Obstetrik',lvl:2,
+ who:'32-årig kvinna, 70 kg',
+ one:'Atoni efter vaginal förlossning. Hon kompenserar länge, och fibrinogenet sjunker snabbt.',
+ story:'Kvinnan födde sitt andra barn för 40 minuter sedan. Livmodern drar inte ihop sig och hon har blött ungefär 1500 ml på förlossningen. Hon förs till operation för undersökning i narkos och åtgärd av blödningen.',
+ facts:['Frisk, normal graviditet. Hb 118 vid inskrivningen.','Har fått 1000 ml Ringer-acetat och oxytocin 5 IE iv på förlossningen.','Barnmorskan masserar livmodern. Den känns fortfarande slapp.','Obstetrikern planerar ballongtamponad och vid behov kompressionssutur. Blödningskontroll väntas efter ungefär 30 minuter.'],
+ init:{ebv:7000,bv:5650,hb:106,fib:3.4,plt:185,fac:95,ca:1.15,temp:36.4,lak:2.4,cryst:1000,loss:1500},
+ preKnown:true,baseMap:82,comp:.13,hrGain:150,fibCrit:2.5,fibGoal:2,fibUse:.16,
+ fibTxt:'Vid postpartumblödning är fibrinogen under 2 g/L kopplat till svår blödning. Ge fibrinogen tidigt, styrt av FIBTEM.',
+ surg:(t,S)=>Math.round((t<4?280:t<6?150:30)*(S.given.utero?.55:1)),controlT:6,
+ events:{4:'Ballongtamponad på plats. Blödningen minskar.',6:'Kompressionssutur lagd. Blödningskontroll uppnådd.'},
+ field0:'Pågående blödning per vaginam. Livmodern är slapp.',bleedTxt:'Blodet strömmar från livmodern.',dryTxt:'Livmodern är fast. Liten blödning.',log0:'Undersökning i narkos påbörjas.',
+ txa:'pph',mapRule:{lo:60,loAll:true},
+ mapFb:h=>h.lo<=1?[true,'Blodtrycket hölls uppe. Permissiv hypotension är inte etablerad vid postpartumblödning.']:[false,'MAP var under 60 vid flera mätpunkter. Det finns inget stöd för permissiv hypotension vid postpartumblödning. Sikta på normalt blodtryck.'],
+ extraActs:[{id:'utero',n:'Uterotonika',s:'Oxytocininfusion + karboprost',once:1,f:()=>'Uterotonika givna: oxytocininfusion och karboprost im'}],
+ extraFb:S=>[[!!S.given.utero&&S.givenT.utero<=1,S.given.utero?(S.givenT.utero<=1?'Uterotonika gavs direkt. Atoni är den vanligaste orsaken till postpartumblödning.':'Uterotonika gavs, men sent. Ge dem direkt vid atoni.'):'Inga uterotonika. Atoni är den vanligaste orsaken till postpartumblödning och behandlas först med uterotonika.'],
+   [null,'Gravida kompenserar länge. Blodtrycket var nästan normalt trots 1500 ml blödning vid start. Chockindex (puls delat med systoliskt tryck) är ett bättre tidigt tecken.']]},
+
+{id:'waran',title:'Ulcusblödning på warfarin',tag:'Antikoagulantia',lvl:2,
+ who:'71-årig kvinna, 65 kg',
+ one:'INR 3,1 och pågående blödning. Plasma ensamt räcker inte för att reversera.',
+ story:'Kvinnan behandlas med warfarin för förmaksflimmer. Hon har haft svart avföring i två dagar och kräktes blod i morse. Gastroskopin kunde inte stoppa blödningen från ett duodenalsår, och hon förs till akut laparotomi för omstickning.',
+ facts:['Förmaksflimmer och hypertoni. Warfarin, senaste INR 3,1.','Har fått 1500 ml Ringer-acetat och 2 E erytrocyter på avdelningen.','Ingen reversering är given ännu.','Kirurgen räknar med att ha stuckit om kärlet efter ungefär 25 minuter.'],
+ init:{ebv:4230,bv:3350,hb:84,fib:2.9,plt:210,fac:30,ca:1.12,temp:36.2,lak:2.6,cryst:1500,loss:1500},
+ steps:12,lys:0,crystMax:2500,hbGoal:70,overD:-.07,
+ surg:t=>t<5?170:t<6?60:20,controlT:5,
+ events:{5:'Kärlet i ulcusbotten är omstuckit. Blödningskontroll uppnådd.'},
+ field0:'Duodenum öppnas. Blod och koagel i lumen.',bleedTxt:'Pulserande blödning från ulcusbotten.',log0:'Laparotomi startar.',
+ txa:'gi',
+ extraActs:[{id:'pcc',n:'PCC 25 IE/kg',s:'Protrombinkomplex',once:1,f:()=>{simMix(70,{});SIM.fac=Math.min(100,SIM.fac+50);return 'Protrombinkomplexkoncentrat 1600 IE';}},
+            {id:'vitk',n:'Vitamin K 10 mg iv',s:'Effekt efter timmar',once:1,f:()=>'Vitamin K 10 mg iv'}],
+ extraFb:S=>[[!!S.given.pcc&&S.givenT.pcc<=1,S.given.pcc?(S.givenT.pcc<=1?'PCC gavs direkt. Det normaliserar vitamin K-beroende faktorer inom minuter.':'PCC gavs, men sent. Reversera direkt vid allvarlig blödning.'):'Ingen PCC. Allvarlig blödning under warfarinbehandling ska reverseras med PCC och vitamin K.'],
+   [!!S.given.vitk,S.given.vitk?'Vitamin K gavs. Det behövs för att effekten av PCC ska hålla i sig.':'Inget vitamin K. PCC verkar snabbt men kortvarigt, och vitamin K behövs för att INR inte ska stiga igen.'],
+   [null,'Plasma innehåller bara ungefär 1 IE av varje faktor per ml. För att få ner INR från 3 krävs över 1,5 liter, med risk för övervätskning.']]},
+
+{id:'aaa',title:'Rupturerat bukaortaaneurysm',tag:'Kärl',lvl:3,
+ who:'74-årig man, 85 kg',
+ one:'Hjärtsjuk och betablockerad. Både blödningen och avklämningen av aorta behöver planeras.',
+ story:'Mannen fick plötsligt svår smärta i buken och ryggen. Han har ett känt bukaortaaneurysm på 6 cm. CT visar ruptur med retroperitonealt hematom. Han är vaken och förs direkt till öppen operation.',
+ facts:['Ischemisk hjärtsjukdom och hypertoni. Står på metoprolol.','Prehospitalt: 500 ml Ringer-acetat. Systoliskt tryck 80–90.','Induktionen sker först när kirurgen är tvättad och klar, eftersom trycket kan falla kraftigt.','Aortaklämman beräknas sitta efter ungefär 15 minuter. Avklämning efter ungefär 45 minuter.'],
+ init:{ebv:5950,bv:4750,hb:112,fib:2.8,plt:190,fac:90,ca:1.14,temp:35.9,lak:3.0,cryst:500,loss:1700},
+ baseMap:90,hrBase:66,hrGain:90,overD:-.05,lys:.1,hbGoal:80,lakMap:65,
+ hbTxt:'Vid ischemisk hjärtsjukdom är en högre Hb-gräns, ungefär 80 g/L, rimlig.',
+ surg:t=>t<3?260:t<9?40:t<10?140:30,controlT:3,
+ mapAdj:t=>t>=3&&t<9?14:t===9?-26:t===10?-10:0,
+ events:{3:'Aortaklämman sitter. Blödningen avtar kraftigt och afterload ökar.',8:'Kirurgen förvarnar: avklämning av första benet om 5 minuter.',9:'Första benet avklämt. Reperfusion med blodtrycksfall och laktatutsvämning.',10:'Andra benet avklämt.'},
+ field0:'Stort retroperitonealt hematom. Pågående blödning.',bleedTxt:'Kraftig blödning från rupturen.',dryTxt:'Graften är på plats och anastomoserna är torra.',log0:'Induktion och laparotomi. Kirurgen går direkt mot aortan.',
+ txa:null,mapRule:{hi:75},
+ onAfter:S=>{if(S.t===9){S.lak+=1.3;S.hist.declMap=S.map;}if(S.map<60&&!S.flags.isch){S.flags.isch=1;simLog('ST-sänkningar i V5. Myokardischemi.',true);}},
+ mapFb:h=>h.hi<2?[true,'Permissiv hypotension innan aortaklämman satt.']:[false,'MAP låg över 75 före aortaklämman. Högt tryck förvärrar blödningen från rupturen. Sikta på systoliskt 70–90 hos en vaken patient.'],
+ extraFb:S=>{const m=S.hist.declMap;return [
+   [m!==undefined&&m>=60,m===undefined?'Fallet tog slut före avklämningen.':m>=60?`Avklämningen tolererades (MAP ${Math.round(m)}). Volym och beredskap med vasopressor före avklämning är nyckeln.`:`Kraftigt blodtrycksfall vid avklämningen (MAP ${Math.round(m)}). Fyll på volym, förbered noradrenalin och be kirurgen klämma av långsamt, ett ben i taget.`],
+   [!S.flags.isch,!S.flags.isch?'Inga tecken på myokardischemi.':'Myokardischemi under lågt tryck. Hjärtsjuka tål hypotension sämre, så målet är en balans mellan blödning och koronar perfusion.'],
+   [null,'Betablockad dämpar takykardin. Låg puls utesluter inte stor blödning.']];}}
+].map(c=>Object.assign({},BASE,c));
+
+/* ============ Modell ============ */
+const SIM={};let CASE=null;
+function initState(C){
+  const S=Object.assign({t:0,warm:false,norad:false,alb:0,rbc:0,ffp:0,pltU:0,fibG:0,caG:0,stepProd:0,stepL:0,map:0,hr:0,spo2:98,lowMap:0,done:false,collapse:false,
+    pending:[],labs:{},given:{},givenT:{},flags:{},mapAdjV:0,log:[],mapH:[],hrH:[]},C.init);
+  S.field=C.field0;
+  S.hist={minFib:S.fib,minCa:S.ca,minTemp:S.temp,minHb:S.hb,minSpo2:98,maxLak:S.lak,hi:0,lo:0,over:0};
+  hemo(S,C);return S;
+}
+function hemo(S,C){
+  const d=(S.ebv-S.bv)/S.ebv;
+  S.map=clamp(C.baseMap-125*Math.max(0,d-C.comp)+(S.norad?14:0)-(S.ca<.95?8:0)-(S.temp<34.5?4:0)+(d<-.05?6:0)+(S.mapAdjV||0),25,130);
+  S.hr=clamp(C.hrBase+C.hrGain*Math.max(0,d)-(S.norad?4:0)+(S.hb<60?10:0),45,175);
+  S.spo2=clamp(98-(d<C.overD?(C.overD-d)*90:0),80,99);
+  S.d=d;
+}
+const simHemo=()=>hemo(SIM,CASE);
+function simLog(t,ev){SIM.log.unshift({t:SIM.t*5,txt:t,ev:!!ev});}
+function simMix(vol,c){const nb=SIM.bv+vol;['hb','fib','plt','fac'].forEach(k=>{SIM[k]=(SIM[k]*SIM.bv+(c[k]||0)*vol)/nb;});SIM.bv=nb;}
+function startCase(C){
+  CASE=C;for(const k in SIM)delete SIM[k];Object.assign(SIM,initState(C));
+  SIM.mapH=[SIM.map];SIM.hrH=[SIM.hr];
+  simLog(`${C.who}. ${C.log0}`,true);
+  byId('sim-title').textContent=C.title;byId('sim-tag').textContent=`${C.tag} · ${C.who}`;
+  byId('sim-brief').innerHTML=`<p>${C.story}</p><ul class="facts">${C.facts.map(f=>`<li>${f}</li>`).join('')}</ul>`;
+  simRender();
+}
+
+const ACTS=[
+  {h:'Vätska'},
+  {id:'ringer',n:'Ringer-acetat 500 ml',s:'Kristalloid',f:()=>{simMix(200,{});SIM.cryst+=500;SIM.stepL+=.5;return 'Ringer-acetat 500 ml';}},
+  {id:'alb',n:'Albumin 5 % 500 ml',s:'Kolloid',f:()=>{simMix(400,{});SIM.alb+=500;SIM.stepL+=.5;return 'Albumin 5 % 500 ml';}},
+  {h:'Blodprodukter'},
+  {id:'rbc',n:'Erytrocyter 1 E',s:'~280 ml',f:()=>{simMix(280,{hb:200});SIM.rbc++;SIM.stepProd++;SIM.stepL+=.28;return 'Erytrocyter 1 E';}},
+  {id:'ffp',n:'Plasma 1 E',s:'~270 ml',f:()=>{simMix(270,{fib:2.4,fac:90});SIM.ffp++;SIM.stepProd++;SIM.stepL+=.27;return 'Plasma 1 E';}},
+  {id:'plt',n:'Trombocyter 1 dos',s:'Vuxendos',f:()=>{simMix(300,{plt:830,fib:.6,fac:30});SIM.pltU++;SIM.stepProd+=.5;SIM.stepL+=.3;return 'Trombocyter 1 vuxendos';}},
+  {h:'Läkemedel'},
+  {id:'fib',n:'Fibrinogen 2 g',s:'Koncentrat',f:()=>{simMix(100,{fib:20});SIM.fibG+=2;return 'Fibrinogenkoncentrat 2 g';}},
+  {id:'txa',n:'Tranexamsyra 1 g',s:'Antifibrinolys',once:1,f:()=>'Tranexamsyra 1 g iv'},
+  {id:'ca',n:'Kalcium iv',s:'Ca²⁺ +0,15',f:()=>{SIM.ca+=.15;SIM.caG++;return 'Kalcium iv';}},
+  {id:'norad',n:'Noradrenalin',s:'Av/på',f:()=>{SIM.norad=!SIM.norad;return SIM.norad?'Noradrenalininfusion startad':'Noradrenalin avslutad';}},
+  {id:'warm',n:'Aktiv värmning',s:'Varmluft + vätskevärmare',f:()=>{SIM.warm=!SIM.warm;return SIM.warm?'Aktiv värmning startad':'Värmning avslutad';}},
+  {h:'Prover'},
+  {id:'gas',n:'Blodgas',s:'Svar direkt',f:()=>{simLab('gas',0);return 'Blodgas tagen';}},
+  {id:'rotem',n:'ROTEM',s:'Svar om 10 min',f:()=>{simLab('rotem',2);return 'ROTEM skickad';}},
+  {id:'koag',n:'Koagulationsprover',s:'Svar om 30–45 min',f:()=>{simLab('koag',7);return 'PK, APTT, fibrinogen, TPK skickade';}}
+];
+const actsFor=C=>C.extraActs.length?[{h:'Fallspecifikt'},...C.extraActs,...ACTS]:ACTS;
+
+function simSnap(){const S=SIM;return{hb:S.hb,lak:S.lak,ca:S.ca,ph:7.4-.032*(S.lak-1)-(S.temp<35?.02:0),be:-(S.lak-1)*1.15,
+  exct:Math.round(58+Math.max(0,75-S.fac)*2.1+(S.temp<35?8:0)),exa10:Math.round(clamp(10+S.fib*5.2+S.plt*.1,8,66)),fa10:Math.round(clamp(S.fib*5.2-1,1,28)),
+  ml:S.given.txa?4:CASE.lys>=.2?22:CASE.lys>0?12:5,
+  inr:1+Math.max(0,100-S.fac)*.013+Math.max(0,50-S.fac)*.06,aptt:Math.round(30+Math.max(0,100-S.fac)*.45),fib:S.fib,plt:S.plt};}
+function simLab(type,delay){SIM.pending.push({type,ready:SIM.t+delay,snap:simSnap(),ordered:SIM.t*5});simLabsCheck();}
+function simLabsCheck(){SIM.pending=SIM.pending.filter(p=>{if(p.ready<=SIM.t){SIM.labs[p.type]=p;return false;}return true;});}
+
+function simStep(){
+  const S=SIM,C=CASE;if(S.done)return;
+  const pre=S.t<C.controlT;
+  const surg=C.surg(S.t,S);
+  const mapF=S.map>78?1+(S.map-78)/32:(S.map<55?.8:1);
+  let coag=0;
+  if(S.fib<C.fibCrit)coag+=(C.fibCrit-S.fib)/C.fibCrit*1.3;
+  if(S.plt<80)coag+=(80-S.plt)/80*.6;
+  if(S.fac<50)coag+=(50-S.fac)/50*.8;
+  if(S.temp<35.5)coag+=(35.5-S.temp)*.3;
+  if(S.ca<1.05)coag+=(1.05-S.ca)*2.5;
+  if(!S.given.txa)coag+=C.lys;
+  const sb=Math.round(surg*mapF),cb=Math.round(170*coag),bleed=sb+cb;
+  if(pre&&C.mapRule.hi!==undefined&&S.map>C.mapRule.hi)S.hist.hi++;
+  if(C.mapRule.lo!==undefined&&(C.mapRule.loAll||pre)&&S.map<C.mapRule.lo)S.hist.lo++;
+  S.bv-=bleed;S.loss+=bleed;
+  if(pre&&C.fibUse)S.fib=Math.max(.3,S.fib-C.fibUse);
+  if((S.ebv-S.bv)/S.ebv>.15)simMix(50,{});
+  S.ca=S.ca-.03*S.stepProd;if(S.stepProd===0)S.ca=Math.min(1.2,S.ca+.012);
+  S.temp=S.warm?Math.min(37,S.temp+.08):S.temp-.1-.18*S.stepL;
+  S.t++;S.mapAdjV=C.mapAdj(S.t);
+  simHemo();
+  if(S.map<C.lakMap||S.d>.22||S.hb<62)S.lak+=.45+(S.map<50?.4:0);else S.lak=Math.max(1,S.lak-.35);
+  S.stepProd=0;S.stepL=0;
+  simLabsCheck();
+  S.field=cb>180?'Diffust sipprande från alla sårytor och stickkanaler.':cb>90?'Det börjar sippra från sårkanterna.':(S.t<C.controlT?C.bleedTxt:C.dryTxt);
+  simLog(`Blödning ${bleed} ml (kirurgisk ${sb}, diffus ${cb}). ${S.field}`);
+  if(C.events[S.t])simLog(C.events[S.t],true);
+  C.onAfter(S);
+  const h=S.hist;h.minFib=Math.min(h.minFib,S.fib);h.minCa=Math.min(h.minCa,S.ca);h.minTemp=Math.min(h.minTemp,S.temp);h.minHb=Math.min(h.minHb,S.hb);h.maxLak=Math.max(h.maxLak,S.lak);h.minSpo2=Math.min(h.minSpo2,S.spo2);
+  if(S.d<C.overD){h.over++;simLog('SpO₂ sjunker, ökande luftvägstryck. Tecken på övervätskning.',true);}
+  S.lowMap=S.map<45?S.lowMap+1:0;
+  S.mapH.push(S.map);S.hrH.push(S.hr);
+  if(S.lowMap>=2){S.done=true;S.collapse=true;simLog('Cirkulatorisk kollaps. HLR påbörjas.',true);}
+  else if(S.t>=C.steps){S.done=true;simLog('Operationen avslutas. Patienten förs till IVA.',true);}
+  simRender();
+  if(S.done)byId('sim-sum').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+/* ============ Återkoppling ============ */
+function txaFb(S,C){
+  const g=S.given.txa,T=S.givenT.txa;
+  if(C.txa==='gi')return [!g,g?'Tranexamsyra gavs. Vid gastrointestinal blödning visade HALT-IT ingen minskad dödlighet, men fler venösa tromboser.':'Ingen tranexamsyra. Rätt här: HALT-IT visade ingen nytta vid gastrointestinal blödning, men fler tromboser.'];
+  const why={trauma:'Det minskar dödligheten i blödning vid trauma (CRASH-2).',tbi:'Vid trauma med skallskada kan det minska dödligheten om det ges inom 3 h (CRASH-2, CRASH-3).',pph:'Det minskar dödligheten i blödning vid postpartumblödning om det ges tidigt (WOMAN).'}[C.txa];
+  return g&&T<=2?[true,'Tranexamsyra gavs tidigt. '+why]:g?[false,'Tranexamsyra gavs, men sent. Effekten minskar för varje kvarts fördröjning. '+why]:[false,'Ingen tranexamsyra. '+why];
+}
+function feedback(S,C){
+  const F=[],ok=(b,t)=>F.push([b,t]),h=S.hist;
+  if(C.txa)ok(...txaFb(S,C));
+  ok(S.cryst<=C.crystMax,S.cryst<=C.crystMax?`Kristalloidmängden hölls nere (${fmt(S.cryst)} ml inklusive den som gavs före operationen).`:`${fmt(S.cryst)} ml kristalloid. Stora mängder späder ut koagulationsfaktorer och fibrinogen, kyler och ger ödem.`);
+  if(S.rbc>=4)ok(S.ffp/S.rbc>=.6,S.ffp/S.rbc>=.6?`Bra plasmakvot (${S.ffp} plasma : ${S.rbc} erytrocyter).`:`Låg plasmakvot (${S.ffp} plasma : ${S.rbc} erytrocyter). Vid massiv blödning: sikta på ungefär 1:1.`);
+  ok(h.minFib>=C.fibGoal,h.minFib>=C.fibGoal?`Fibrinogen hölls över ${fmt(C.fibGoal,1)} g/L.`:`Fibrinogen föll till ${fmt(h.minFib,1)} g/L. `+(C.fibTxt||'Fibrinogen är den första faktorn som blir kritisk vid utspädning. Använd FIBTEM och fibrinogenkoncentrat.'));
+  ok(h.minCa>=1.0,h.minCa>=1.0?'Joniserat kalcium hölls rimligt.':`Ca²⁺ sjönk till ${fmt(h.minCa,2)} mmol/L. Citrat i blodprodukterna binder kalcium. Följ blodgas och ge kalcium.`);
+  ok(h.minTemp>=35,h.minTemp>=35?`Temperaturen hölls (lägst ${fmt(h.minTemp,1)} °C).`:`Temperaturen sjönk till ${fmt(h.minTemp,1)} °C. Hypotermi försämrar koagulationen. Starta värmning tidigt.`);
+  if(C.mapFb)ok(...C.mapFb(h));
+  ok(h.over===0,h.over===0?'Ingen övervätskning.':'Patienten blev övervätskad, med påverkan på lungorna. Ge vätska efter behov och respons.');
+  ok(h.minHb>=C.hbGoal,h.minHb>=C.hbGoal?`Hb hölls över ${C.hbGoal} g/L (lägst ${fmt(h.minHb)}).`:`Hb sjönk till ${fmt(h.minHb)} g/L. Vid pågående blödning behöver erytrocyter ges i förväg, eftersom Hb släpar efter. `+(C.hbTxt||''));
+  const rot=!!(S.labs.rotem||S.pending.some(p=>p.type==='rotem'));
+  ok(rot,rot?'Du använde ROTEM för målstyrd behandling.':'ROTEM användes inte. Standardproverna kommer för sent för att styra behandlingen i det akuta förloppet.');
+  C.extraFb(S).forEach(f=>F.push(f));
+  return F;
+}
+let BEST={};try{BEST=JSON.parse(localStorage.getItem('fs-best')||'{}')||{};}catch(e){}
+function saveBest(id,good,tot){const b=BEST[id];if(!b||good/tot>b[0]/b[1]){BEST[id]=[good,tot];try{localStorage.setItem('fs-best',JSON.stringify(BEST));}catch(e){}}}
+
+/* ============ Rendering ============ */
+function simRender(){
+  const S=SIM,C=CASE;if(!C)return;
+  const spark=(arr,c,lo,hi)=>{const W=200,H=56;if(arr.length<2)return '';const pts=arr.map((y,i)=>[i/(Math.max(C.steps,arr.length-1))*W,H-4-(clamp(y,lo,hi)-lo)/(hi-lo)*(H-8)]);return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' ')}" fill="none" stroke="${c}" stroke-width="2"/></svg>`;};
+  byId('sim-mon').innerHTML=`<div class="mon-top"><span>Tid ${S.t*5} min av ${C.steps*5}</span><span>${S.t<C.controlT?'Okontrollerad blödning':'Blödningskontroll'}</span><span>Blödning i op ${fmt(S.loss-C.init.loss)} ml</span><span>${S.norad?'NA ● ':''}${S.warm?'VÄRME ●':''}</span></div>
+   ${x3HTML(S,{who:C.who,clock:(()=>{const mm=480+S.t*5;return String(Math.floor(mm/60)).padStart(2,'0')+':'+String(mm%60).padStart(2,'0');})(),T:60/14})}
+   <div class="sim-trend"><div><small>Trend puls</small>${spark(S.hrH,'#3BE25A',40,180)}</div><div><small>Trend MAP</small>${spark(S.mapH,'#FF4D4D',20,130)}</div></div>
+   <div class="mon-field">${S.field}</div>
+   <div class="mon-top"><span>Kristalloid ${fmt(S.cryst)} ml</span><span>Alb ${fmt(S.alb)}</span><span>Ery ${S.rbc} · Plasma ${S.ffp} · Tc ${S.pltU}</span><span>Fib ${S.fibG} g · Ca ${S.caG} · TXA ${S.given.txa?'✓':'–'}</span></div>`;
+  byId('sim-vitals').innerHTML=`<span>TID <b>${S.t*5}/${C.steps*5}</b></span><span>PULS <b style="color:var(--hr)">${Math.round(S.hr)}</b></span><span>MAP <b style="color:var(--map)">${Math.round(S.map)}</b></span><span>SpO₂ <b style="color:var(--spo2)">${Math.round(S.spo2)}</b></span><span>TEMP <b style="color:${S.temp<35?'var(--map)':'var(--tmp)'}">${fmt(S.temp,1)}</b></span><span>BLÖDNING I OP <b>${fmt(S.loss-C.init.loss)}</b></span><button class="btn primary" data-step ${S.done?'disabled':''}>Kör 5 min ▸</button>`;
+  let a='';actsFor(C).forEach(x=>{if(x.h){a+=`<div class="acthead">${x.h}</div>`;return;}
+    const g=x.once&&S.given[x.id],on=(x.id==='norad'&&S.norad)||(x.id==='warm'&&S.warm)||g;
+    a+=`<button class="act${on?' on':''}" data-a="${x.id}" ${S.done||g?'disabled':''}><span>${x.n}</span><small>${g?'Given':x.s}</small></button>`;});
+  byId('sim-acts').innerHTML=a;
+  byId('sim-step').disabled=S.done;
+  const L=S.labs,st=(val,lo,hi,txt)=>`<span style="color:${val<lo||val>hi?'var(--crit)':'inherit'}">${txt}</span>`;
+  let lb='';
+  if(L.gas){const g=L.gas.snap;lb+=`<div class="lab"><b>Blodgas, tagen ${L.gas.ordered} min</b><div class="kv">${st(g.hb,80,170,'Hb '+fmt(g.hb))}${st(g.ph,7.3,7.5,'pH '+fmt(g.ph,2))}${st(g.be,-4,4,'BE '+fmt(g.be,1))}${st(g.lak,0,2,'Laktat '+fmt(g.lak,1))}${st(g.ca,1.1,1.35,'Ca²⁺ '+fmt(g.ca,2))}</div></div>`;}
+  if(L.rotem){const g=L.rotem.snap;lb+=`<div class="lab"><b>ROTEM, tagen ${L.rotem.ordered} min</b><div class="kv">${st(g.exct,0,80,'EXTEM CT '+g.exct+' s')}${st(g.exa10,43,70,'EXTEM A10 '+g.exa10)}${st(g.fa10,7,30,'FIBTEM A10 '+g.fa10)}${st(g.ml,0,15,'ML '+g.ml+' %')}</div></div>`;}
+  if(L.koag){const g=L.koag.snap;lb+=`<div class="lab"><b>Koagulationsprover, tagna ${L.koag.ordered} min</b><div class="kv">${st(g.inr,0,1.4,'PK(INR) '+fmt(g.inr,1))}${st(g.aptt,0,42,'APTT '+g.aptt+' s')}${st(g.fib,1.5,5,'Fibrinogen '+fmt(g.fib,1))}${st(g.plt,100,450,'TPK '+fmt(g.plt))}</div></div>`;}
+  S.pending.forEach(p=>lb+=`<div class="lab" style="color:var(--muted)">${{rotem:'ROTEM',koag:'Koagulationsprover',gas:'Blodgas'}[p.type]} (tagen ${p.ordered} min): svar om ${(p.ready-S.t)*5} min…</div>`);
+  if(!lb)lb='<div class="lab" style="color:var(--muted)">Inga provsvar ännu. Ta en blodgas för att se Hb, laktat och kalcium.</div>';
+  byId('sim-labs').innerHTML=lb;
+  byId('sim-log').innerHTML=S.log.map(l=>`<li class="${l.ev?'ev':''}"><b>${l.t} min</b><span>${l.txt}</span></li>`).join('');
+  const sum=byId('sim-sum');
+  if(!S.done){sum.hidden=true;return;}
+  const F=feedback(S,C),scored=F.filter(f=>f[0]!==null),good=scored.filter(f=>f[0]).length;
+  if(!S.saved){S.saved=1;saveBest(C.id,good,scored.length);}
+  sum.hidden=false;
+  sum.innerHTML=`<h2>${S.collapse?'Patienten fick cirkulatorisk kollaps':'Fallet avslutat'}</h2>
+   <div class="stats">${[['Blödning i op',fmt(S.loss-C.init.loss)+' ml','sug och kompresser'],['Total blödning',fmt(S.loss)+' ml',(C.preKnown?'':'inkl. '+fmt(C.init.loss)+' ml före op · ')+fmt(S.loss/S.ebv*100)+' % av blodvolymen'],['Slut-MAP',Math.round(S.map)+' mmHg',''],['Laktat',fmt(S.lak,1)+' mmol/L','högst '+fmt(S.hist.maxLak,1)],['Hb',fmt(S.hb)+' g/L',''],['Fibrinogen',fmt(S.fib,1)+' g/L',''],['Temp',fmt(S.temp,1)+' °C','']].map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('')}</div>
+   <p><b>${good} av ${scored.length}</b> behandlingsprinciper uppfyllda.</p>
+   <div class="fbk">${F.map(f=>`<div class="${f[0]===null?'i':''}"><span style="color:${f[0]===null?'var(--muted)':f[0]?'var(--ok)':'var(--crit)'};font-weight:700">${f[0]===null?'ℹ':f[0]?'✓':'✗'}</span><span>${f[1]}</span></div>`).join('')}</div>
+   <div class="row"><button class="btn primary" id="sim-again">Spela fallet igen</button><a class="btn" href="#">Välj ett annat fall</a></div>`;
+  byId('sim-again').addEventListener('click',()=>{startCase(C);window.scrollTo(0,0);});
+}
+
+function renderHome(){
+  const card=c=>{const b=BEST[c.id];return `<a class="casecard" href="#fall/${c.id}">
+    <span class="tag">${c.tag}</span><h2>${c.title}</h2><span class="who">${c.who}</span><p>${c.one}</p>
+    <span class="meta"><span>Svårighet <span class="dots">${'●'.repeat(c.lvl)}${'○'.repeat(3-c.lvl)}</span></span><span>${b?`Bästa: ${b[0]} av ${b[1]}`:'Inte spelat'}</span></span></a>`;};
+  byId('cases').innerHTML=[['bleed','Blödning och vätska','Steg om 5 minuter. Vätska, blodprodukter, koagulation och blodtrycksmål.'],['vent','Ventilation','Steg om 2 minuter. Ventilatorinställningar, andningsmekanik, vågformer och gasutbyte. Teorin finns i <a href="ventilation.html">kursen om respiration och ventilatorn</a>.']]
+    .map(([k,t,d])=>`<section class="group"><div><h2 class="grouph">${t}</h2><p class="muted">${d}</p></div><div class="cases">${CASES.filter(c=>c.kind===k).map(card).join('')}</div></section>`).join('');
+}
+function renderBrief(C){
+  if(C.kind==='vent')return renderVentBrief(C);
+  const S=initState(C);
+  byId('v-brief').innerHTML=`<div class="brief">
+    <a class="back" href="#">← Alla fall</a>
+    <p class="eyebrow">${C.tag} · Svårighet ${C.lvl} av 3</p>
+    <h1>${C.title}</h1>
+    <p class="who">${C.who}</p>
+    <p class="lead">${C.story}</p>
+    <div class="stats">${[['Puls',Math.round(S.hr)],['Blodtryck',bp(S).join('/')],['Chockindex',fmt(S.hr/bp(S)[0],1)],['Temp',fmt(S.temp,1)+' °C'],['Kristalloid given',fmt(S.cryst)+' ml']].concat(C.preKnown?[['Uppmätt blödning',fmt(S.loss)+' ml']]:[]).map(([a,b])=>`<div class="stat"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+    <p class="muted">${C.preKnown?'Blödningen på förlossningen är vägd och uppmätt.':'Hur mycket patienten har blött före operationen vet ingen. Du får bedöma det utifrån vitalparametrar, chockindex och förloppet. Chockindex är puls delat med systoliskt tryck: över 1 talar för betydande blödning.'}</p>
+    <h2>Det här vet du</h2>
+    <ul class="facts">${C.facts.map(f=>`<li>${f}</li>`).join('')}</ul>
+    <div class="row"><button class="btn primary big" id="go">Starta ▸</button><span class="muted">${C.steps} steg à 5 minuter · ${C.steps*5} minuter</span></div>
+    <div class="callout warn">Förenklad modell för att visa principer. Siffrorna är inte exakta.</div>
+  </div>`;
+  byId('go').addEventListener('click',()=>{startCase(C);location.hash='sim/'+C.id;});
+}
+function bp(S){const s=Math.round(S.map*1.35);return [s,Math.round((3*S.map-s)/2)];}
+function show(n){['home','brief','sim','vent'].forEach(x=>byId('v-'+x).hidden=x!==n);}
+function route(){
+  const [v,id]=location.hash.slice(1).split('/'),C=CASES.find(x=>x.id===id);
+  if(v==='fall'&&C){renderBrief(C);show('brief');}
+  else if(v==='sim'&&C&&C.kind==='vent'){if(VCASE!==C)startVent(C);show('vent');}
+  else if(v==='sim'&&C){if(CASE!==C)startCase(C);show('sim');}
+  else{renderHome();show('home');}
+  window.scrollTo(0,0);
+}
+
+byId('sim-acts').addEventListener('click',e=>{const b=e.target.closest('.act');if(!b||SIM.done)return;
+  const a=actsFor(CASE).find(x=>x.id===b.dataset.a);if(!a||(a.once&&SIM.given[a.id]))return;
+  const r=a.f();if(!r)return;if(a.once){SIM.given[a.id]=1;SIM.givenT[a.id]=SIM.t;}
+  simLog(r,false);simHemo();simRender();});
+byId('sim-step').addEventListener('click',simStep);
+byId('sim-reset').addEventListener('click',()=>startCase(CASE));
+byId('sim-info').addEventListener('click',e=>{const p=byId('sim-brief'),o=p.hidden;p.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o);if(o)window.scrollTo({top:0,behavior:'smooth'});});
+byId('sim-vitals').addEventListener('click',e=>{if(e.target.closest('[data-step]'))simStep();});
+function compactHead(){
+  [['v-sim','simhead','sim-vitals','#sim-mon .x3','top'],['v-vent','vhead','vv-vitals','#vv-pmon','bottom']].forEach(([v,h,vi,sel,edge])=>{
+    if(byId(v).hidden)return;
+    const head=byId(h),g=document.querySelector(sel);
+    const on=!!g&&g.getBoundingClientRect()[edge]<head.getBoundingClientRect().bottom;
+    head.classList.toggle('compact',on);byId(vi).setAttribute('aria-hidden',!on);
+  });
+}
+window.addEventListener('scroll',compactHead,{passive:true});
+window.addEventListener('resize',compactHead);
+window.addEventListener('hashchange',route);
+</script>
+
+<script>
+/* ============ Ventilation: modell ============
+   Enkompartmentsmodell. Mekanik: P = PEEPtot + V/C + R·flöde. Utandning exponentiell med τ = R_exp·C.
+   Instängd volym = VT·x/(1−x), x = e^(−Te/τ). Gasutbyte: alveolär ventilation → PaCO₂, shunt → PaO₂ (Severinghaus). */
+const IE=[1,1.5,2,3,4],FIO2=[.21,.25,.3,.35,.4,.45,.5,.55,.6,.65,.7,.75,.8,.85,.9,.95,1];
+const ieTxt=x=>'1:'+fmt(x,x%1?1:0);
+const pct=x=>Math.round(x*100);
+const r0=x=>Math.round(x);
+const VDEF={R:10,Rx:1,Cb:55,Crec:0,r:0,openP:10,shunt0:.05,shuntRec:0,lowVQ:.05,extraShunt:0,Cmult:1,vdAlv:.05,vdApp:40,vco2:200,hb:13,avd:4.5,vo2f:1,
+  mapBase:82,mapAdj:0,hrBase:72,hrAdj:0,temp:36.5,lak:1,k:4.1,be:0,tension:0,mh:0};
+const VBASE={kind:'vent',stepMin:2,steps:12,mapSens:.5,apSens:.8,setup:()=>{},update:()=>{},ausc:()=>'Normala andningsljud bilateralt.',extraActs:[],fb:()=>[]};
+
+const sat=p=>{const q=Math.max(.1,p*7.5);return 1/(23400/(q*q*q+150*q)+1);};
+const o2c=(p,hb)=>1.34*hb*sat(p)+.0225*p;
+function solvePaO2(S,qs){
+  const PA=Math.max(2,S.set.fio2*95-S.paco2/.8),Cc=o2c(PA,S.hb),Ca=Cc-qs*S.avd*S.vo2f/(1-qs);
+  let lo=.5,hi=PA;for(let i=0;i<40;i++){const md=(lo+hi)/2;if(o2c(md,S.hb)<Ca)lo=md;else hi=md;}
+  return lo;
+}
+function mech(S){
+  const st=S.set,T=60/st.rr,Ti=T/(1+st.ie),Te=T-Ti,Tf=st.mode==='VC'?Ti*(1-(st.tplat||20)/100):Ti,R=Math.max(2,S.R),Rx=R*S.Rx;
+  let C0=S.Cb+S.Crec*S.r;
+  const lim=S.Crec>0?S.openP+5:12;
+  if(st.peep>lim)C0*=Math.max(.55,1-.04*(st.peep-lim));
+  C0*=S.Cmult;
+  const run=C=>{
+    const Cl=C/1000,tauI=R*Cl,tauE=Rx*Cl,x=Math.exp(-Te/tauE),q=x/(1-x),k=1-Math.exp(-Ti/tauI);
+    let VT,ap,Ppeak,Pplat,F=0;
+    if(st.mode==='VC'){VT=st.vt;ap=VT*q/C;F=VT/1000/Tf;Pplat=st.peep+ap+VT/C;Ppeak=Pplat+R*F;}
+    else{const a=k*q;ap=st.pinsp*a/(1+a);VT=C*(st.pinsp-ap)*k;Ppeak=st.peep+st.pinsp;Pplat=st.peep+ap+VT/C;}
+    return {C,VT,ap,Ppeak,Pplat,F,tauI,tauE,vtrap:ap*C};
+  };
+  let m=run(C0);const f=1-.04*Math.max(0,m.VT/S.pbw-8);if(f<1)m=run(C0*Math.max(.7,f));
+  Object.assign(m,{T,Ti,Te,Tf,R});
+  m.Pmean=st.peep+m.ap+(m.Ppeak-st.peep-m.ap)*(Ti/T)*(st.mode==='VC'?.55:.9);
+  m.dP=m.Pplat-st.peep-m.ap;m.Cstat=m.VT/Math.max(.5,m.dP);m.Cdyn=m.C;m.fe=m.vtrap/1000/m.tauE*60;
+  m.Rmeas=st.mode==='VC'?(m.Ppeak-m.Pplat)/m.F:R;m.MV=m.VT*st.rr/1000;
+  return m;
+}
+function gasx(S,m){
+  const st=S.set,vdA=clamp(S.vdAlv+Math.min(.15,Math.max(0,m.Pplat-30)*.01)+.025*m.ap+(S.map<60?(60-S.map)*.004:0),0,.6);
+  const VD=1.1*S.pbw+S.vdApp,VA=Math.max(.4,(m.VT*(1-vdA)-VD)*st.rr/1000);
+  const target=clamp(.863*S.vco2/VA/7.5,2.5,25);
+  const qs=clamp(S.shunt0+S.shuntRec*(1-S.r)+S.extraShunt+S.lowVQ*clamp((.7-st.fio2)/.49,0,1),0,.7);
+  return {vdA,VA,target,qs};
+}
+function physio(S,m,g,C){
+  S.pao2=solvePaO2(S,g.qs);S.sao2=sat(S.pao2);S.spo2=clamp(S.sao2*100,50,100);
+  S.etco2=Math.max(.3,S.paco2*(1-g.vdA)-.3);
+  S.map=clamp(S.mapBase+S.mapAdj-C.mapSens*Math.max(0,m.Pmean-10)-C.apSens*m.ap-45*S.tension-6*Math.max(0,S.mh-1.5),25,140);
+  S.hr=clamp(S.hrBase+S.hrAdj+Math.max(0,75-S.map)*.9+Math.max(0,S.paco2-7)*3+(S.spo2<88?12:0)+25*S.mh,40,190);
+  S.ph=6.1+Math.log10(Math.max(5,24+S.be)/(.23*S.paco2));
+  S.m=m;S.g=g;
+}
+const ALINFO={'AW pressure high':'Högt luftvägstryck: PIP över övre larmgränsen (40 mbar).','etCO2 high':'EtCO₂ över 6,5 kPa.','etCO2 low':'EtCO₂ under 3,5 kPa.','Minute volume low':'Utandad minutvolym under 3 L/min.','Minute volume high':'Utandad minutvolym över 15 L/min.','Exp. time too short':'Utandningsflödet är över 6 L/min när nästa andetag börjar. Lungan hinner inte tömmas: auto-PEEP.'};
+const APRI={w:'Warning',c:'Caution',n:'Note'};
+function zeusAlarms(S,m){const A=[];
+  if(m.Ppeak>40)A.push(['w','AW pressure high']);
+  if(S.etco2>6.5)A.push(['c','etCO2 high']);
+  if(S.etco2<3.5)A.push(['c','etCO2 low']);
+  if(m.MV<3)A.push(['c','Minute volume low']);
+  if(m.MV>15)A.push(['c','Minute volume high']);
+  if(m.fe>6)A.push(['n','Exp. time too short']);
+  return A;}
+const PINFO={"Desat":"SpO₂ under desaturationsgränsen 80 % (fabriksinställning).","SpO2 Low":"SpO₂ under nedre larmgränsen 90 %.","ABPs Low":"Systoliskt artärtryck under nedre gränsen 90 mmHg. X3 larmar som standard på systoliskt tryck (Alarms from: Sys.).","ABPs High":"Systoliskt artärtryck över övre gränsen 160 mmHg.","Extreme Tachy":"Hjärtfrekvens över 140/min (övre gräns 120 + Extreme Tachy 20).","HR High":"Hjärtfrekvens över övre gränsen 120/min.","HR Low":"Hjärtfrekvens under nedre gränsen 50/min.","Extreme Brady":"Hjärtfrekvens under 30/min (nedre gräns 50 − Extreme Brady 20).","Temp High":"Temperatur över övre gränsen 39,0 °C.","Temp Low":"Temperatur under nedre gränsen 36,0 °C."};
+function philipsAlarms(S){const A=[],sys=S.map*1.35;
+  if(S.spo2<80)A.push(["r","Desat"]);else if(S.spo2<90)A.push(["y","SpO2 Low"]);
+  if(sys<90)A.push(["y","ABPs Low"]);else if(sys>160)A.push(["y","ABPs High"]);
+  if(S.hr>140)A.push(["r","Extreme Tachy"]);else if(S.hr>120)A.push(["y","HR High"]);else if(S.hr<30)A.push(["r","Extreme Brady"]);else if(S.hr<50)A.push(["y","HR Low"]);
+  if(S.temp>39)A.push(["y","Temp High"]);else if(S.temp<36)A.push(["y","Temp Low"]);
+  return A;}
+const pStar=p=>p==='r'?'***':'**';
+function allAlarms(S,m){return [...philipsAlarms(S).map(a=>({k:'P'+a[1],txt:`Larm patientmonitor: ${pStar(a[0])}${a[1]}. ${PINFO[a[1]]}`})),...zeusAlarms(S,m).map(a=>({k:'Z'+a[1],txt:`Larm Zeus (${APRI[a[0]]}): ${a[1]}. ${ALINFO[a[1]]}`}))];}
+function hrow(S,m){return {t:S.t,vtkg:m.VT/S.pbw,pplat:m.Pplat,dp:m.dP,peep:S.set.peep,ap:m.ap,ppeak:m.Ppeak,spo2:S.spo2,map:S.map,paco2:S.paco2,ph:S.ph,etco2:S.etco2,rr:S.set.rr,ie:S.set.ie,fio2:S.set.fio2,mv:m.MV,temp:S.temp,k:S.k};}
+function ventInit(C){
+  const S=Object.assign({t:0,done:false,collapse:false,given:{},givenT:{},flags:{},meas:{},abg:null,log:[],H:[],lowCnt:0,nBolus:0},VDEF,C.init);
+  S.map=S.mapBase;S.set=Object.assign({tplat:20},C.set);S.lastSet=Object.assign({},S.set);
+  C.setup(S);
+  const m=mech(S),g=gasx(S,m);S.paco2=g.target;
+  physio(S,m,g,C);
+  S.H.push(hrow(S,m));S.alarms=allAlarms(S,m).map(a=>a.k);
+  return S;
+}
+
+/* ============ Ventilation: fall ============ */
+const bsA=S=>{S.R=6+29*S.bs;S.Rx=1+S.bs;S.lowVQ=.25*S.bs;S.shunt0=.05+.06*S.bs;};
+const ptxA=S=>{S.Cmult=1-.5*S.tension;S.extraShunt=.3*S.tension;};
+const mhA=S=>{S.vco2=170*(S.pneumo?1.08:1)*(1+.85*S.mh);S.vo2f=1+.35*S.mh;S.k=4.1+.9*S.mh-(S.flags.kTx?1.3:0);};
+const VCASES=[
+{id:'bronk',title:'Bronkospasm efter intubation',tag:'Obstruktion',lvl:2,
+ who:'28-årig kvinna, 165 cm, 62 kg',
+ one:'Högt toppryck, hög resistans och luft som inte hinner ut. Auto-PEEP sänker blodtrycket.',
+ story:'Kvinnan har astma och ska opereras för appendicit. Efter induktion och intubation hörs pipande andningsljud. Topptrycket är högt och blodtrycket sjunker.',
+ facts:['Astma sedan barndomen, använder inhalationssteroid. Förkyld sedan en vecka.','Induktion med propofol, fentanyl och rokuronium. Underhåll med sevofluran.','Ventilatorn står på volymkontroll med standardinställningar.','Kirurgen väntar på att du ska stabilisera patienten.'],
+ set:{mode:'VC',vt:480,pinsp:20,rr:16,ie:2,peep:5,fio2:.5},
+ init:{pbw:57,Cb:50,vco2:200,mapBase:84,bs:1},
+ mapSens:.7,apSens:2,
+ setup:bsA,
+ update:S=>{const tx=S.flags.lastTx!==undefined&&S.t-S.flags.lastTx<=2;S.bs=tx?Math.max(.15,S.bs-.04):Math.min(1.25,S.bs+.05);bsA(S);},
+ extraActs:[
+  {id:'salb',n:'Salbutamol i tuben',s:'10 puffar via spacer',f:S=>{S.bs*=.78;S.hrAdj+=4;S.flags.lastTx=S.t;bsA(S);return 'Salbutamol 10 puffar i inspirationsskänkeln.';}},
+  {id:'sevo',n:'Fördjupa sevofluran',s:'Bronkdilaterande',once:1,f:S=>{S.bs*=.85;S.mapAdj-=6;S.flags.lastTx=S.t;bsA(S);return 'Sevofluran höjs till 1,5 MAC.';}},
+  {id:'adr',n:'Adrenalin 10 µg iv',s:'Kan upprepas',f:S=>{S.bs*=.75;S.hrAdj+=8;S.mapAdj+=3;S.flags.lastTx=S.t;bsA(S);return 'Adrenalin 10 µg iv.';}},
+  {id:'mg',n:'Magnesium 2 g iv',s:'Under 20 min',once:1,f:S=>{S.bs*=.88;S.mapAdj-=3;S.flags.lastTx=S.t;bsA(S);return 'Magnesiumsulfat 2 g iv.';}},
+  {id:'disc',n:'Koppla från tuben',s:'Släpp ut instängd luft',f:S=>S.m.ap>4?`Tuben kopplas från i 20 sekunder. Luft pyser ut länge och MAP stiger tillfälligt till ${r0(S.map+.8*S.m.ap+8)}. Det bekräftar dynamisk hyperinflation.`:'Tuben kopplas från kort. Ingen tydlig effekt.'}],
+ ausc:S=>S.bs>1.1?'Nästan tyst thorax: knappt hörbara andningsljud. Ett allvarligt tecken.':S.bs>.6?'Uttalade pipande ronki bilateralt och förlängt utandningsljud.':S.bs>.3?'Lätta ronki bilateralt.':'Nästan rena andningsljud.',
+ fb:(S,H)=>{const last=H.at(-1);const bd=['salb','adr','sevo'].map(k=>S.givenT[k]).filter(x=>x!==undefined);const first=bd.length?Math.min(...bd):undefined;
+  const te=last.rr<=12||last.ie>=3,noRR=!H.some(h=>h.rr>18),apOk=last.ap<5,mapOk=H.filter(h=>h.map<60).length<=1;
+  return [
+   [first!==undefined&&first<=1,first===undefined?'Ingen bronkdilaterande behandling gavs.':first<=1?'Bronkdilaterande behandling gavs direkt.':'Bronkdilaterande behandling kom sent.'],
+   [te,te?'Utandningstiden förlängdes med lägre frekvens eller längre I:E. Luften får tid att komma ut.':'Utandningstiden förlängdes inte. Sänk frekvensen till 8–12 och förläng I:E till 1:3–1:4.'],
+   [noRR,noRR?'Frekvensen höjdes inte trots hyperkapni. Rätt, eftersom högre frekvens förkortar utandningen.':'Frekvensen höjdes över 18. Det förkortar utandningstiden och ökar luften som stängs inne.'],
+   [apOk,`Auto-PEEP vid slutet: ${fmt(last.ap,1)} cmH₂O (räknat i modellen, Zeus visar det inte).`+(apOk?'':' Instängd luft ökar trycket i thorax och sänker blodtrycket.')],
+   [mapOk,mapOk?'Blodtrycket hölls.':'MAP var under 60 flera gånger. Auto-PEEP minskar det venösa återflödet.'],
+   [null,'Zeus kan inte mäta auto-PEEP. Det du har är larmet Exp. time too short (utandningsflöde över 6 L/min när nästa andetag börjar) och flödeskurvan som klipps av innan den når noll. Zeus manual avråder från volymkontroll vid auto-PEEP.'],
+   [null,'En stor skillnad mellan Ptopp och platån på tryckkurvan, och högt R, betyder hög resistans. Kapnogrammet får en hajfensform när utandningen är obstruktiv, och flödeskurvan når inte noll före nästa andetag.'],
+   [null,'Hyperkapni är ofarlig i sig så länge pH ligger över ungefär 7,15–7,20 och syresättning och cirkulation är stabila.']];}},
+
+{id:'lap',title:'Robotkirurgi vid fetma',tag:'Laparoskopi',lvl:2,
+ who:'52-årig kvinna, 165 cm, 125 kg (BMI 46)',
+ one:'Pneumoperitoneum och brant Trendelenburg. Rätt tidalvolym, individuell PEEP och en tub som flyttar sig.',
+ story:'Kvinnan ska genomgå robotassisterad hysterektomi. Induktion och intubation gick bra. Hon ligger på rygg och pneumoperitoneum ska just anläggas.',
+ facts:['Sömnapné med CPAP och hypertoni. Ingen lungsjukdom.','Tuben är fixerad vid 22 cm vid tänderna. Bilaterala andningsljud efter intubationen.','En kollega har ställt in ventilatorn efter patientens vikt: VT 600 ml.','Kirurgen planerar buktryck 14 mmHg och 30° Trendelenburg i ungefär två timmar.'],
+ set:{mode:'VC',vt:600,pinsp:18,rr:12,ie:2,peep:5,fio2:.4},
+ init:{pbw:57,R:12,Cb:40,Crec:18,openP:10,r:.1,shunt0:.04,shuntRec:.16,lowVQ:.06,vco2:240,mapBase:88},
+ mapSens:.8,
+ update:S=>{
+  if(S.t===1){S.Cb-=8;S.openP+=3;S.flags.pneumo=1;vlog('Pneumoperitoneum anlagt, buktryck 14 mmHg.',true);}
+  if(S.t===2){S.Cb-=4;S.openP+=2;vlog('Brant Trendelenburg, 30°. Roboten dockas.',true);}
+  if(S.flags.pneumo)S.vco2=Math.min(300,S.vco2+12);
+  if(S.t===5&&!S.flags.fixed){S.flags.endo=1;S.Cmult=.6;S.extraShunt=.17;}},
+ extraActs:[{id:'tube',n:'Dra tillbaka tuben 2 cm',s:'Justera tubläget',f:S=>{if(S.flags.endo&&!S.flags.fixed){S.flags.fixed=S.t;S.Cmult=1;S.extraShunt=0;return 'Tuben dras tillbaka till 22 cm. Andningsljud bilateralt igen.';}S.flags.wrongPull=1;return 'Tuben låg rätt. Nu sitter den för grunt, med risk för oavsiktlig extubation.';}}],
+ ausc:S=>S.flags.endo&&!S.flags.fixed?'Andningsljud hörs bara på höger sida. Tubmarkeringen visar 24 cm vid tänderna (var 22 cm).':'Andningsljud bilateralt, något försvagade basalt.',
+ fb:(S,H)=>{const last=H.at(-1),iG=H.findIndex(h=>h.vtkg<=8.1),after=H.filter(h=>h.t>=3),dpOk=after.filter(h=>h.dp>15).length<=2,fx=S.flags.fixed,etOk=last.etco2<=6.5;
+  return [
+   [iG>=0&&H[iG].t<=2,iG<0?'Tidalvolymen sänktes aldrig till 6–8 ml/kg ideal kroppsvikt (max ungefär 450 ml).':H[iG].t<=2?'Tidalvolymen sänktes tidigt till 6–8 ml/kg ideal kroppsvikt.':'Tidalvolymen sänktes, men sent.'],
+   [last.peep>=8,last.peep>=8?`PEEP ${last.peep} vid slutet. Pneumoperitoneum och fetma kräver högre PEEP för att hålla lungan öppen.`:`PEEP ${last.peep} vid slutet. Med pneumoperitoneum och BMI 46 kollapsar de basala lungdelarna vid låg PEEP.`],
+   [null,S.given.rm?'Rekryteringsmanöver gjord. Den förbättrar syresättning och compliance en tid, men i PROBESE (fetma, 2019) gav rutinmässiga manövrar inte färre lungkomplikationer, bara mer hypotension. Använd den främst vid desaturation, och följ upp med tillräcklig PEEP.':'Ingen rekryteringsmanöver, och det är rimligt. I PROBESE (fetma, 2019) minskade rutinmässiga manövrar inte lungkomplikationerna. Vid desaturation kan en kort manöver följd av högre PEEP förbättra syresättningen.'],
+   [dpOk,dpOk?'Driving pressure hölls på högst 15 cmH₂O.':'Driving pressure (Pplat − PEEP) låg över 15 större delen av tiden.'],
+   [!!fx&&fx-5<=2,!fx?'Den endobronkiella intubationen upptäcktes inte. Pneumoperitoneum och Trendelenburg trycker upp lungorna så att tuben glider ner i höger huvudbronk.':fx-5<=2?'Den endobronkiella intubationen upptäcktes och åtgärdades snabbt.':'Den endobronkiella intubationen upptäcktes sent.'],
+   [etOk,`EtCO₂ ${fmt(last.etco2,1)} kPa vid slutet.`+(etOk?'':' CO₂ tas upp från buken. Höj frekvensen när tidalvolymen sänks.')],
+   [null,'Zeus visar inget Pplat-värde. I volymkontroll med paus (% Tplat) syns platån på tryckkurvan (streckad hjälplinje i simulatorn). Driving pressure räknar du själv: platåtryck − PEEP.'],
+   [null,'Tidalvolymen räknas på ideal kroppsvikt (här 57 kg), inte verklig vikt. VT 600 ml var 10,5 ml/kg.']];}},
+
+{id:'ptx',title:'Stigande luftvägstryck',tag:'Larm',lvl:2,
+ who:'45-årig man, 180 cm, 85 kg',
+ one:'Topptrycket stiger två gånger. Är det resistans eller compliance?',
+ story:'Mannen föll från en byggnadsställning. Han har en femurfraktur och flera revbensfrakturer på höger sida. Han opereras nu med märgspik i ryggläge.',
+ facts:['Frisk sedan tidigare. Röker.','Revbensfrakturer 4–7 höger och lungkontusion. CT för två timmar sedan visade ingen pneumothorax.','Intuberad i akutrummet. Då fanns mycket sekret i luftvägarna.','Operationen beräknas ta en timme.'],
+ set:{mode:'VC',vt:500,pinsp:15,rr:14,ie:2,peep:5,fio2:.4},
+ init:{pbw:75,R:9,Cb:52,shunt0:.06,lowVQ:.06,vco2:200,mapBase:82},
+ mapSens:.6,
+ update:S=>{
+  if(S.t===2){S.flags.mucus=20;S.R+=20;}
+  if(S.t===5)vlog('Kirurgen slår in märgspiken.',true);
+  if(S.t>=5&&!S.flags.drained){S.flags.ptx=1;S.tension=clamp(S.tension+(S.flags.needle!==undefined?.05:.25)+(S.set.peep>8?.05:0),0,1);}
+  ptxA(S);},
+ extraActs:[
+  {id:'needle',n:'Nålkompression höger',s:'Grov kanyl, 4:e–5:e interkostalrummet',once:1,f:S=>{if(S.flags.ptx){S.tension=Math.min(S.tension,.12);S.flags.needle=S.t;ptxA(S);return 'Nålkompression höger. Luft pyser ut och trycken sjunker.';}S.flags.wrongNeedle=1;return 'Nålkompression höger. Ingen luft kommer ut. Det fanns ingen pneumothorax, men nu kan du ha orsakat en.';}},
+  {id:'drain',n:'Thoraxdrän höger',s:'Kirurgen sätter',once:1,f:S=>{if(S.flags.ptx){S.tension=0;S.flags.drained=S.t;ptxA(S);return 'Thoraxdrän höger. Luft och lite blod kommer ut och lungan expanderar.';}S.flags.wrongDrain=1;S.flags.drained=S.t;return 'Thoraxdrän höger. Ingen luft. Ett onödigt ingrepp just nu.';}}],
+ ausc:S=>S.tension>.15?'Inga andningsljud på höger sida. Höger bröstkorgshalva rör sig mindre och halsvenerna är fyllda.':S.flags.mucus?'Grova rassel bilateralt. Sekret hörs i tuben.':'Andningsljud bilateralt, lätta rassel höger.',
+ fb:(S,H)=>{const sT=S.flags.suctT,dec=[S.flags.needle,S.flags.wrongDrain?undefined:S.flags.drained].filter(x=>x!==undefined),dt=S.flags.ptx&&dec.length?Math.min(...dec):undefined;
+  const hyp=H.some(h=>h.spo2<90),fio=H.some(h=>h.fio2>=.9),clean=!S.flags.wrongNeedle&&!S.flags.wrongDrain,drn=!!S.flags.drained&&!S.flags.wrongDrain;
+  return [
+   [sT!==undefined&&sT<=4,sT===undefined?'Sekretet i tuben sögs aldrig ut.':sT<=4?'Sekretproppen sögs ut snabbt.':'Sekretproppen sögs ut sent.'],
+   [null,'Jämför Ptopp med platån på tryckkurvan, och R med Cdyn. Stiger bara Ptopp och R sitter problemet i tub och luftvägar. Stiger även platån och sjunker Cdyn sitter det i lunga eller thorax.'],
+   [dt!==undefined&&dt<=6,dt===undefined?'Tryckpneumothoraxen avlastades aldrig.':dt<=6?'Tryckpneumothoraxen avlastades snabbt.':'Tryckpneumothoraxen avlastades sent. Stigande luftvägstryck med fallande saturation och blodtryck: tänk på tryckpneumothorax direkt.'],
+   [drn,drn?'Thoraxdrän sattes.':'Ingen thoraxdrän. Nålkompression är en tillfällig åtgärd som ska följas av drän.'],
+   [clean,clean?'Inga onödiga ingrepp.':'Nålkompression eller drän gjordes innan det fanns någon pneumothorax.'],
+   [!hyp||fio,!hyp?'Ingen hypoxemi.':fio?'FiO₂ höjdes vid hypoxemi.':'FiO₂ höjdes inte trots SpO₂ under 90 %.'],
+   [null,'DOPES vid problem hos ventilerad patient: Displacement (tubläge), Obstruction (sekret, knick), Pneumothorax, Equipment (ventilator, slangar), Stacked breaths (auto-PEEP).']];}},
+
+{id:'ards',title:'ARDS: lungskyddande ventilation',tag:'ARDS',lvl:3,
+ who:'63-årig man, 180 cm, 95 kg',
+ one:'Stel lunga, stor shunt och hyperkapni. Driving pressure, PEEP och permissiv hyperkapni.',
+ story:'Mannen har en perforerad divertikulit med fekal peritonit och har utvecklat ARDS. Han kommer från IVA för akut laparotomi. Under transporten ventilerades han med transportventilatorns inställningar, som fortfarande gäller.',
+ facts:['Septisk chock, noradrenalin 0,15 µg/kg/min. Laktat 3,2.','Lungröntgen: bilaterala infiltrat. På IVA var P/F-kvoten 18 kPa med PEEP 12.','Under transporten: VT 650 ml, PEEP 5, FiO₂ 80 %.','Operationen beräknas ta ungefär 30 minuter.'],
+ set:{mode:'VC',vt:650,pinsp:22,rr:16,ie:2,peep:5,fio2:.8},
+ init:{pbw:75,R:13,Cb:26,Crec:20,openP:13,r:.08,shunt0:.13,shuntRec:.27,lowVQ:.1,vco2:260,vdAlv:.35,mapBase:72,be:-5,hb:10.5,lak:3.2,hrBase:96,temp:38.1},
+ mapSens:1,steps:15,
+ update:S=>{if(S.t===2)vlog('Laparotomi. Kirurgen spolar buken.',true);},
+ ausc:()=>'Bilaterala krepitationer, försvagat basalt.',
+ fb:(S,H)=>{const last=H.at(-1),late=H.filter(h=>h.t>=3),vtOk=last.vtkg<=6.5,plOk=late.every(h=>h.pplat<=30),dpOk=last.dp<=15,pe=last.peep,peOk=pe>=10&&pe<=18,fiOk=last.fio2<=.6&&last.spo2>=88,phOk=last.ph>=7.2,mapOk=H.filter(h=>h.map<60).length<=1;
+  const F=[
+   [vtOk,`VT ${fmt(last.vtkg,1)} ml/kg ideal kroppsvikt vid slutet.`+(vtOk?' Lungskyddande.':' Sikta på 6 ml/kg (450 ml).')],
+   [plOk,plOk?'Platåtrycket hölls på högst 30 cmH₂O.':'Platåtrycket låg över 30 cmH₂O efter de första minuterna.'],
+   [dpOk,`Driving pressure ${r0(last.dp)} cmH₂O vid slutet.`+(dpOk?'':' Målet är högst 15.')],
+   [peOk,peOk?`PEEP ${pe}. Högre PEEP håller den rekryterbara lungan öppen.`:pe<10?`PEEP ${pe} är för lågt vid måttlig till svår ARDS. Använd till exempel PEEP/FiO₂-tabellen eller titrera efter compliance.`:`PEEP ${pe} överdistenderar lungan och sänker blodtrycket.`],
+   [fiOk,fiOk?'FiO₂ kunde sänkas med saturation på minst 88 %.':'FiO₂ är fortfarande högt eller saturationen låg. Högre PEEP minskar shunten.'],
+   [phOk,`pH ${fmt(last.ph,2)} vid slutet.`+(phOk?' Permissiv hyperkapni med acceptabelt pH.':' Höj frekvensen (upp till 30–35) för att kompensera den lägre tidalvolymen.')],
+   [mapOk,mapOk?'Blodtrycket hölls trots högre PEEP.':'MAP var under 60 flera gånger. Högre PEEP minskar venöst återflöde: ge vätska eller höj noradrenalin.'],
+   [null,'Driving pressure (Pplat − PEEP) är det enskilda ventilatormått som bäst hänger ihop med överlevnad vid ARDS.']];
+  F.push([null,S.given.rm?'Du gjorde en rekryteringsmanöver. Det kan försvaras vid svår hypoxemi, men aggressiv rekrytering med PEEP-titrering gav högre 28-dagarsdödlighet och mer barotrauma i ART-studien (JAMA 2017). Rutinmässig rekrytering rekommenderas inte vid ARDS.':'Ingen rekryteringsmanöver, i linje med dagens rekommendationer. I ART-studien (JAMA 2017) gav aggressiv rekrytering högre dödlighet. PEEP rekryterar gradvis.']);
+  if(S.given.suct)F.push([null,'Öppen sugning tömmer lungan på luft och avrekryterar den. Använd sluten sugning vid ARDS.']);
+  return F;}},
+
+{id:'mh',title:'Stigande EtCO₂ under laparoskopi',tag:'Metabolt',lvl:3,
+ who:'19-årig man, 182 cm, 75 kg',
+ one:'EtCO₂ stiger trots att du ventilerar mer. CO₂ från buken, eller något farligare?',
+ story:'Mannen opereras med laparoskopisk appendektomi. Han sövdes med propofol, fick suxameton för snabb intubation och underhålls med sevofluran. Pneumoperitoneum har just anlagts.',
+ facts:['Frisk och idrottar. Har aldrig sövts tidigare.','En morbror dog oväntat under en operation på 1980-talet. Ingen vet varför.','Ventilatorn: VT 450 ml, frekvens 12, FiO₂ 40 %. EtCO₂ var 4,8 kPa före pneumoperitoneum.','Operationen beräknas ta 30 minuter.'],
+ set:{mode:'VC',vt:450,pinsp:15,rr:12,ie:2,peep:5,fio2:.4},
+ init:{pbw:77,R:9,Cb:60,shunt0:.04,lowVQ:.03,vco2:170,mapBase:84,temp:36.8,sevo:1,pneumo:1},
+ mapSens:.4,
+ setup:mhA,
+ update:S=>{
+  S.mh=S.sevo&&S.t>=1?Math.min(3,S.mh+.35):Math.max(0,S.mh-.06);
+  mhA(S);
+  S.temp=Math.max(36,S.temp+.13*S.mh-(S.flags.cool&&S.temp>38?.3:0));
+  S.lak=Math.max(1,S.lak+.55*S.mh-.15);S.be=-(S.lak-1);
+  if(S.mh>=.7&&S.flags.onset===undefined)S.flags.onset=S.t;
+  if(S.mh>1&&!S.flags.rig){S.flags.rig=1;vlog('Kirurgen: bukväggen är stel trots relaxering.',true);}
+  if(S.mh>1.6&&!S.flags.hot){S.flags.hot=1;vlog('Koldioxidabsorbatorn är het. Huden är varm och svettig.',true);}},
+ extraActs:[
+  {id:'stopsevo',n:'Stäng av sevofluran',s:'TIVA, kolfilter, högt flöde',once:1,f:S=>{S.sevo=0;return 'Sevofluran av. Propofolinfusion, aktiva kolfilter på ventilatorn och färskgasflöde 10 L/min.';}},
+  {id:'dantro',n:'Dantrolen 2,5 mg/kg',s:'≈ 190 mg iv, kan upprepas',f:S=>{S.mh*=.4;S.flags.dantro=(S.flags.dantro||0)+1;mhA(S);return 'Dantrolen 190 mg iv (2,5 mg/kg).';}},
+  {id:'cool',n:'Aktiv kylning',s:'Kalla vätskor, ispåsar',once:1,f:S=>{S.flags.cool=1;return 'Aktiv kylning startad.';}},
+  {id:'ktx',n:'Behandla hyperkalemi',s:'Kalcium + insulin–glukos',once:1,f:S=>{S.flags.kTx=1;mhA(S);return 'Kalciumklorid 10 mmol iv och insulin 10 E med glukos.';}},
+  {id:'desuff',n:'Släpp ut pneumoperitoneum',s:'Avbryt CO₂-insufflationen',once:1,f:S=>{S.pneumo=0;mhA(S);return 'Kirurgen släpper ut koldioxiden ur buken.';}},
+  {id:'help',n:'Larma om hjälp',s:'MH-låda, extra personal',once:1,f:()=>'Hjälp larmad. MH-lådan hämtas.'}],
+ fb:(S,H)=>{const on=S.flags.onset??99,st=S.givenT.stopsevo,dt=S.givenT.dantro,mv0=H[0].mv,mvOk=Math.max(...H.map(h=>h.mv))>=2*mv0,cool=!!S.flags.cool||H.every(h=>h.temp<38.5),kOk=!!S.flags.kTx||H.every(h=>h.k<6),done=S.mh<.3;
+  return [
+   [st!==undefined&&st<=on+2,st===undefined?'Sevofluran stängdes aldrig av. Den utlösande agenten måste bort direkt.':st<=on+2?'Sevofluran stängdes av tidigt.':'Sevofluran stängdes av sent.'],
+   [dt!==undefined&&dt<=on+2,dt===undefined?'Inget dantrolen. Det är den enda specifika behandlingen av malign hypertermi.':dt<=on+2?'Dantrolen gavs tidigt.':'Dantrolen gavs, men sent. Varje minut räknas.'],
+   [done,done?'Den hypermetabola reaktionen hävdes.':'Reaktionen pågick fortfarande vid slutet. Ge upprepade doser dantrolen tills EtCO₂, puls och temperatur vänder.'],
+   [mvOk,mvOk?'Minutventilationen ökades minst till det dubbla.':'Minutventilationen ökades för lite. Vid malign hypertermi behövs ofta 2–4 gånger normal ventilation.'],
+   [H.some(h=>h.fio2>=.9),H.some(h=>h.fio2>=.9)?'FiO₂ höjdes till 100 %.':'FiO₂ höjdes inte, trots att syrgaskonsumtionen ökar kraftigt.'],
+   [cool,cool?'Temperaturen hanterades.':'Temperaturen steg över 38,5 °C utan aktiv kylning.'],
+   [kOk,kOk?'Kalium hanterades.':'Kalium steg över 6 mmol/L utan behandling. Risk för arytmi.'],
+   [!!S.given.help,S.given.help?'Du larmade om hjälp.':'Ingen hjälp larmades. Malign hypertermi kräver många händer.'],
+   [null,'CO₂-absorption vid laparoskopi höjer EtCO₂ måttligt och stabiliseras. Snabbt stigande EtCO₂ trots ökad ventilation, takykardi och muskelstelhet talar för malign hypertermi.']];}}
+];
+CASES.push(...VCASES.map(c=>Object.assign({},VBASE,c)));
+
+/* ============ Ventilation: körning ============ */
+const VS={};let VCASE=null;
+const VACTS=[
+  {h:'Mätningar'},
+  {id:'abg',n:'Artärblodgas',s:'Svar direkt'},
+  {id:'ausc',n:'Auskultera',s:'Lungor och tubläge'},
+  {h:'Luftväg och lunga'},
+  {id:'suct',n:'Sug i tuben',s:'Öppen sugning'},
+  {id:'rm',n:'Rekryteringsmanöver',s:'40 cmH₂O i 30 s'},
+  {h:'Cirkulation'},
+  {id:'bolus',n:'Vätskebolus 250 ml',s:'Ringer-acetat'},
+  {id:'norad',n:'Höj noradrenalin',s:'Stegvis'}
+];
+const ventActs=C=>C.extraActs.length?[{h:'Fallspecifikt'},...C.extraActs,...VACTS]:VACTS;
+function vlog(t,ev){VS.log.unshift({t:VS.t*VCASE.stepMin,txt:t,ev:!!ev});}
+function startVent(C){
+  VCASE=C;for(const k in VS)delete VS[k];Object.assign(VS,ventInit(C));
+  vlog(`${C.who}. ${C.story.split('. ')[0]}.`,true);
+  allAlarms(VS,VS.m).forEach(x=>vlog(x.txt,true));
+  byId('vv-title').textContent=C.title;byId('vv-tag').textContent=`${C.tag} · ${C.who}`;
+  byId('vv-brief').innerHTML=`<p>${C.story}</p><ul class="facts">${C.facts.map(f=>`<li>${f}</li>`).join('')}</ul>`;
+  byId('vv-step').textContent=`Kör ${C.stepMin} minuter ▸`;
+  ventRender();
+}
+function logSet(){
+  const a=VS.lastSet,b=VS.set,L=[];
+  if(a.mode!==b.mode)L.push(b.mode==='VC'?'volymkontroll':'tryckkontroll');
+  if(b.mode==='VC'&&a.vt!==b.vt)L.push(`VT ${a.vt} → ${b.vt}`);
+  if(b.mode==='PC'&&a.pinsp!==b.pinsp)L.push(`Pinsp ${a.pinsp} → ${b.pinsp}`);
+  if(a.rr!==b.rr)L.push(`f ${a.rr} → ${b.rr}`);
+  if(b.mode==='VC'&&a.tplat!==b.tplat)L.push(`paus ${a.tplat} → ${b.tplat} %`);
+  if(a.ie!==b.ie)L.push(`I:E ${ieTxt(a.ie)} → ${ieTxt(b.ie)}`);
+  if(a.peep!==b.peep)L.push(`PEEP ${a.peep} → ${b.peep}`);
+  if(a.fio2!==b.fio2)L.push(`FiO₂ ${pct(a.fio2)} → ${pct(b.fio2)} %`);
+  if(L.length)vlog('Ny inställning: '+L.join(', ')+'.');
+  VS.lastSet=Object.assign({},b);
+}
+function ventStep(){
+  const S=VS,C=VCASE;if(S.done)return;
+  logSet();
+  const prevPeak=S.m.Ppeak,prevSpo2=S.spo2,prevMap=S.map;
+  S.t++;
+  C.update(S);
+  if(S.Crec>0){const m0=mech(S),rs=1/(1+Math.exp(-(S.set.peep+m0.ap-S.openP)/1.5));S.r+=(rs-S.r)*(rs<S.r?.6:.3);}
+  const m=mech(S),g=gasx(S,m);
+  S.paco2+=(g.target-S.paco2)*.45;
+  physio(S,m,g,C);
+  if(S.map<55||S.spo2<85)S.lak+=.4;else if(!S.mh)S.lak=Math.max(1,S.lak-.2);
+  if(m.Ppeak-prevPeak>5)vlog(`Topptrycket steg: PIP ${r0(prevPeak)} → ${r0(m.Ppeak)} mbar.`,true);
+  const AL=allAlarms(S,m);AL.filter(a=>!S.alarms.includes(a.k)).forEach(a=>vlog(a.txt,true));S.alarms=AL.map(a=>a.k);
+  S.H.push(hrow(S,m));
+  S.lowCnt=(S.map<40||S.spo2<70||S.k>7.5||S.temp>41.5||S.ph<6.9)?S.lowCnt+1:0;
+  if(S.lowCnt>=2){S.done=true;S.collapse=true;vlog('Hjärtstopp. HLR påbörjas.',true);}
+  else if(S.t>=C.steps){S.done=true;vlog('Fallet avslutas. Patienten förs vidare för fortsatt vård.',true);}
+  ventRender();
+  if(S.done)byId('vv-sum').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function vAct(id){
+  const S=VS,C=VCASE;if(S.done)return;
+  const x=ventActs(C).find(a=>a.id===id);if(!x||(x.once&&S.given[id]))return;
+  const m=S.m;let txt=null;
+  switch(id){
+    case 'abg':S.abg={t:S.t,ph:S.ph,paco2:S.paco2,pao2:S.pao2,be:S.be,lak:S.lak,k:S.k,fio2:S.set.fio2};txt='Artärblodgas tagen.';break;
+    case 'ausc':txt='Auskultation: '+C.ausc(S);break;
+    case 'suct':
+      if(S.flags.mucus){S.R-=S.flags.mucus;S.flags.mucus=0;S.flags.suctT=S.t;txt='Sugning: rikligt segt sekret. Topptrycket sjunker.';}else txt='Sugning: lite sekret.';
+      if(S.Crec>0&&S.r>.3){S.r*=.6;txt+=' Sugningen tömmer lungan på luft: compliance sjunker.';}break;
+    case 'rm':{const low=r0(S.map-15-1.5*m.ap);
+      if(S.Crec>0){S.r=1;txt=`Rekryteringsmanöver 40 cmH₂O i 30 s. Compliance förbättras. MAP sjönk till ${low} under manövern.`;}
+      else txt=`Rekryteringsmanöver 40 cmH₂O i 30 s. Ingen tydlig förbättring av compliance. MAP sjönk till ${low} under manövern.`;
+      if(S.tension>0){S.tension=Math.min(1,S.tension+.2);ptxA(S);txt+=' Tillståndet försämras.';}break;}
+    case 'bolus':S.nBolus++;S.mapBase+=S.nBolus<=3?4:1;if(S.nBolus>3)S.lowVQ+=.03;txt='Vätskebolus 250 ml Ringer-acetat.';break;
+    case 'norad':S.mapAdj+=7;S.hrAdj+=2;txt='Noradrenalindosen höjs.';break;
+    default:txt=x.f(S);
+  }
+  if(txt==null)return;
+  S.given[id]=(S.given[id]||0)+1;if(S.givenT[id]===undefined)S.givenT[id]=S.t;
+  vlog(txt);S.m=mech(S);ventRender();
+}
+function chg(k,d){
+  const st=VS.set;if(VS.done)return;
+  if(k==='vt')st.vt=clamp(st.vt+25*d,200,900);
+  else if(k==='pinsp')st.pinsp=clamp(st.pinsp+d,4,40);
+  else if(k==='rr')st.rr=clamp(st.rr+d,4,40);
+  else if(k==='peep')st.peep=clamp(st.peep+d,0,24);
+  else if(k==='tplat')st.tplat=clamp(st.tplat+5*d,20,50);
+  else if(k==='ie')st.ie=IE[clamp(IE.indexOf(st.ie)+d,0,IE.length-1)];
+  else if(k==='fio2'){const i=FIO2.findIndex(x=>Math.abs(x-st.fio2)<.001);st.fio2=FIO2[clamp(i+d,0,FIO2.length-1)];}
+  VS.m=mech(VS);ventRender();
+}
+function setMode(md){
+  const st=VS.set,m=VS.m;if(VS.done||st.mode===md)return;
+  if(md==='PC')st.pinsp=clamp(r0(m.Pplat-st.peep),4,40);else st.vt=clamp(Math.round(m.VT/25)*25,200,900);
+  st.mode=md;VS.m=mech(VS);ventRender();
+}
+
+/* ============ Ventilation: vågformer ============ */
+let WIN=12;
+const df=(v,n)=>(+v).toFixed(n);
+/* ============ Enhetsskärmar: Zeus och Philips X3 ============ */
+function vsample(S,m,t){
+  const st=S.set,tc=t%m.T,vEnd=m.vtrap+m.VT,Et=S.etco2,kc=.06+.15*m.tauE,sT=1-Math.exp(-m.Te/kc);let p,f,c,v;
+  if(tc<m.Ti){
+    if(st.mode==='VC'){if(tc<m.Tf){f=m.F;v=m.vtrap+m.F*1000*tc;p=st.peep+m.R*m.F+v/m.C;}else{f=0;v=vEnd;p=st.peep+vEnd/m.C;}}
+    else{const k=m.VT/(1-Math.exp(-m.Ti/m.tauI));f=k*Math.exp(-tc/m.tauI)/m.tauI/1000;v=m.vtrap+k*(1-Math.exp(-tc/m.tauI));p=st.peep+st.pinsp*(1-Math.exp(-tc/.04));}
+    c=Et*Math.exp(-tc/.07);
+  }else{
+    const te=tc-m.Ti;v=vEnd*Math.exp(-te/m.tauE);f=-v/1000/m.tauE;p=st.peep+Math.min(3,-f*1.2)*Math.exp(-te/.1);
+    c=Et*(1-Math.exp(-te/kc))*(.88+.12*te/m.Te)/sT;
+  }
+  return {p,f:f*60,c,v:v-m.vtrap};
+}
+function loopSVG(S,m){
+  const W=220,H=170,L=30,B=22,pts=[];for(let i=0;i<=160;i++)pts.push(vsample(S,m,i/160*m.T));
+  const pMax=Math.max(30,Math.ceil((Math.max(...pts.map(x=>x.p))+3)/10)*10),vMax=Math.max(600,Math.ceil(Math.max(...pts.map(x=>x.v))*1.15/200)*200);
+  const sx=p=>L+p/pMax*(W-L-8),sy=v=>H-B-Math.max(0,v)/vMax*(H-B-10);
+  const d=pts.map((q,i)=>(i?'L':'M')+sx(q.p).toFixed(1)+' '+sy(q.v).toFixed(1)).join(' ')+' Z';
+  return `<svg class="zloop" viewBox="0 0 ${W} ${H}" role="img" aria-label="Tryck-volymloop">
+    <line x1="${L}" x2="${L}" y1="8" y2="${H-B}" class="ax"/><line x1="${L}" x2="${W-8}" y1="${H-B}" y2="${H-B}" class="ax"/>
+    <text x="${L-4}" y="16" text-anchor="end">${vMax}</text><text x="${L-4}" y="${H-B}" text-anchor="end">0</text>
+    <text x="${W-8}" y="${H-6}" text-anchor="end">${pMax}</text><text x="${L}" y="${H-6}">0</text>
+    <text x="${(L+W)/2}" y="${H-6}" text-anchor="middle">Paw</text><text x="${L+4}" y="16">VT mL</text>
+    <path d="${d}" fill="none" style="stroke:var(--z-paw)" stroke-width="2" stroke-linejoin="round"/></svg>`;
+}
+const simClock=S=>{const mm=8*60+S.t*VCASE.stepMin;return `${String(Math.floor(mm/60)%24).padStart(2,'0')}:${String(mm%60).padStart(2,'0')}`;};
+function zeusHTML(S,m){
+  const st=S.set,AL=zeusAlarms(S,m),kg=m.VT/S.pbw,top=AL.length?AL[0][0]:'',has=k=>AL.find(a=>a[1]===k);
+  const pp=st.mode==='VC'?m.Pplat:st.peep+st.pinsp;
+  const pwA=has('AW pressure high'),coA=has('etCO2 high')||has('etCO2 low'),mvA=has('Minute volume low')||has('Minute volume high');
+  const sv=(l,v)=>`<div class="zs"><small>${l}</small><b>${v}</b></div>`;
+  const setCells=(st.mode==='VC'?[['VT','mL',st.vt],['Tplat','%',st.tplat]]:[['Pinsp','mbar',st.pinsp]]).concat([['AF','/min',st.rr],['I:E','',ieTxt(st.ie)],['PEEP','mbar',st.peep],['O₂','%',pct(st.fio2)]]);
+  return `<div class="zeus" role="group" aria-label="Narkosapparatens skärm">
+  <div class="z-head">
+    <div class="z-pat"><span class="z-fig" aria-hidden="true">▲</span><div><b>Vuxen</b><small>${VCASE.who}</small><small>IBW ${S.pbw} kg</small></div></div>
+    <div class="z-alarm ${top?'z-'+top:''}" aria-live="polite">${AL.length?AL.map(a=>`<div title="${ALINFO[a[1]]}">${a[0]==='w'?'!!!':a[0]==='c'?'!!':'!'} ${a[1]}</div>`).join(''):''}</div>
+    <div class="z-clock"><b>${simClock(S)}</b><small>${String(S.t*VCASE.stepMin).padStart(2,'0')}:00</small></div>
+  </div>
+  <div class="z-body">
+    <div class="z-left">
+      ${loopSVG(S,m)}
+      <div class="z-cr"><div><small>Cdyn</small><b>${r0(m.Cdyn)}</b><i>mL/mbar</i></div><div><small>R</small><b>${r0(m.R)}</b><i>mbar/L/s</i></div></div>
+      <div class="z-o2"><small>O₂ <i>%</i></small><div><i>in</i><b>${pct(st.fio2)}</b></div><div><i>et</i><b>${Math.max(17,pct(st.fio2)-4)}</b></div></div>
+    </div>
+    <div class="z-wave">${waveSVG(S,m)}</div>
+    <div class="z-right">
+      <div class="zp z-co2${coA?' zal-c':''}"><div class="zh"><span>CO₂</span><i>kPa</i></div><div class="zg"><div class="zbig"><i>et</i><b>${df(S.etco2,1)}</b></div><div class="zsm">${sv('AF',st.rr)}${sv('in','0.0')}</div></div></div>
+      <div class="zp z-paw${pwA?' zal-w':''}"><div class="zh"><span>Paw</span><i>mbar</i></div><div class="zg"><div class="zbig"><i>Ptopp</i><b>${r0(m.Ppeak)}</b></div><div class="zsm">${sv('Pmedel',r0(m.Pmean))}${sv('PEEP',r0(st.peep))}</div></div></div>
+      <div class="zp z-mv${mvA?' zal-c':''}"><div class="zh"><span>MV</span><i>L/min</i></div><div class="zg"><div class="zbig"><i>MV</i><b>${df(m.MV,1)}</b></div><div class="zsm">${sv('VTe',r0(m.VT))}${sv('AF',st.rr)}${sv('VTe/IBW',df(kg,1))}</div></div></div>
+    </div>
+  </div>
+  <div class="z-foot"><div class="z-mode">${st.mode==='VC'?'Vol.-kontr.':'Tryck-kontr.'}</div><div class="z-sets">${setCells.map(([l,u,v])=>`<div><small>${l} <i>${u}</i></small><b>${v}</b></div>`).join('')}</div></div>
+</div>`;
+}
+function ecgAt(tb,RR){const s=Math.min(1,RR/.8),g=(x,a,mu,w)=>a*Math.exp(-(((x-mu)/w)**2));const x=tb/s;
+  return g(x,.13,.09,.025)+g(x,-.12,.185,.008)+g(x,1.05,.2,.011)+g(x,-.28,.218,.01)+g(x,.3,.2+.25*Math.sqrt(Math.min(RR,1.2)),.055);}
+function abpShape(u,RR){const s=Math.min(1,RR/.75);u/=s;const T=RR/s;
+  if(u<0)u+=T;if(u<.09)return Math.sin(u/.09*Math.PI/2);
+  if(u<.3)return 1-.4*(u-.09)/.21;if(u<.33)return .6-.06*(u-.3)/.03;if(u<.38)return .54+.1*(u-.33)/.05;
+  return .64*Math.exp(-(u-.38)/Math.max(.06,(T-.38)/2.4));}
+function plethShape(u,RR){const s=Math.min(1,RR/.75);u/=s;const T=RR/s;if(u<0)u+=T;
+  if(u<.16)return Math.sin(u/.16*Math.PI/2)**2;if(u<.42)return 1-.45*(u-.16)/.26+.06*Math.sin((u-.16)/.26*Math.PI);
+  return .55*Math.exp(-(u-.42)/Math.max(.08,(T-.42)/2.2));}
+/* Svepande "penna": ett mörkt glapp som vandrar över kurvan, som på riktiga monitorer. Fas från klockan så att omritning inte hoppar. */
+const sweepT=tot=>performance.now()/1000%tot;
+function sweepRect(x0,y,w,h,x1,tot,fill,extra=''){
+  return `<g class="swp"><rect x="${x0}" y="${y}" width="${w}" height="${h}" style="fill:${fill}"/>${extra}<animateTransform attributeName="transform" type="translate" from="0 0" to="${x1-x0} 0" dur="${tot}s" begin="${(-sweepT(tot)).toFixed(2)}s" repeatCount="indefinite"/></g>`;
+}
+function x3Wave(kind,S,T){
+  const W=600,H=80,tot=6,N=480,RR=60/Math.max(20,S.hr),[sys,dia]=bp(S);let pts=[],lo,hi;
+  for(let i=0;i<=N;i++){const t=i/N*tot,tb=t%RR,resp=1+.04*Math.sin(2*Math.PI*t/T);let y;
+    if(kind==='ecg')y=ecgAt(tb,RR);
+    else if(kind==='abp')y=dia+(sys-dia)*resp*abpShape(tb-.26,RR);
+    else y=resp*plethShape(tb-.42,RR)*(S.spo2<70?.5:1);
+    pts.push([t,y]);}
+  if(kind==='ecg'){lo=-.5;hi=1.3;}else if(kind==='abp'){lo=0;hi=sys>140?200:150;}else{lo=-.05;hi=1.1;}
+  const sx=t=>t/tot*W,sy=v=>H-4-(clamp(v,lo,hi)-lo)/(hi-lo)*(H-8);
+  const d=pts.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
+  const grid=kind==='abp'?`<line x1="0" x2="${W}" y1="${sy(hi)}" y2="${sy(hi)}" class="gl"/><line x1="0" x2="${W}" y1="${sy(0)}" y2="${sy(0)}" class="gl"/>`:'';
+  const gw=W*.25/tot;
+  return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${grid}<path d="${d}" fill="none" vector-effect="non-scaling-stroke"/>${sweepRect(-gw,0,gw,H,W,tot,'#0B0E10')}</svg>${kind==='abp'?`<span class="x3sc t">${hi}</span><span class="x3sc b">0</span>`:''}`;
+}
+function x3HTML(S,o){
+  const PA=philipsAlarms(S),[sys,dia]=bp(S),on=k=>PA.some(a=>a[1].includes(k)),top=PA.length?PA[0][0]:'';
+  const fl=b=>b?' x3fl':'';
+  return `<div class="x3" role="group" aria-label="Patientmonitorns skärm">
+  <div class="x3-head"><span class="x3-pat"><b>Vuxen</b> ${o.who}</span>
+    <span class="x3-alarm">${PA.map(a=>`<span class="x3a ${a[0]}" title="${PINFO[a[1]]}">${pStar(a[0])}${a[1]}</span>`).join('')}</span>
+    <span class="x3-clock">${o.clock}</span></div>
+  <div class="x3-body">
+    <div class="x3-row hr"><div class="x3w"><span class="x3l">II</span>${x3Wave('ecg',S,o.T)}</div>
+      <div class="x3n"><div class="x3lab">HF<i>120<br>50</i>${(()=>{const RR=60/Math.max(20,S.hr);return `<span class="x3hb" aria-hidden="true" style="animation-duration:${RR.toFixed(3)}s;animation-delay:${(.2-sweepT(6)%RR).toFixed(2)}s">♥</span>`;})()}</div><b class="${fl(on('HR')||on('Extreme'))}">${r0(S.hr)}</b></div></div>
+    <div class="x3-row abp"><div class="x3w"><span class="x3l">ABP</span>${x3Wave('abp',S,o.T)}</div>
+      <div class="x3n"><div class="x3lab">ABP<i>160<br>90</i></div><b class="mid${fl(on('ABP'))}">${sys}/${dia}<small>(${r0(S.map)})</small></b></div></div>
+    <div class="x3-row sp"><div class="x3w"><span class="x3l">Plet</span>${x3Wave('pleth',S,o.T)}</div>
+      <div class="x3n"><div class="x3lab">SpO₂<i>100<br>90</i></div><b class="${fl(on('Desat')||on('SpO2'))}">${r0(S.spo2)}</b><span class="x3puls">Puls <b>${r0(S.hr)}</b></span></div></div>
+    <div class="x3-row tp"><div class="x3w x3empty"></div>
+      <div class="x3n"><div class="x3lab">Temp<i>39.0<br>36.0</i></div><b class="mid${fl(on('Temp'))}">${df(S.temp,1)}</b></div></div>
+  </div></div>`;
+}
+
+function waveSVG(S,m){
+  const st=S.set,W=600,bh=118,gap=26,tops=[22,22+bh+gap,22+2*(bh+gap)],L=40,Rm=8,tot=WIN,N=Math.round(60*tot),Et=S.etco2,vEnd=m.vtrap+m.VT;
+  const kc=.06+.15*m.tauE,sT=1-Math.exp(-m.Te/kc);
+  const P=[],F=[],K=[];
+  for(let i=0;i<=N;i++){
+    const t=i/N*tot,tc=t%m.T;let p,f,c;
+    if(tc<m.Ti){
+      if(st.mode==='VC'){if(tc<m.Tf){f=m.F;p=st.peep+m.R*m.F+(m.vtrap+m.F*1000*tc)/m.C;}else{f=0;p=st.peep+vEnd/m.C;}}
+      else{const k=m.VT/(1-Math.exp(-m.Ti/m.tauI));f=k*Math.exp(-tc/m.tauI)/m.tauI/1000;p=st.peep+st.pinsp*(1-Math.exp(-tc/.04));}
+      c=Et*Math.exp(-tc/.07);
+    }else{
+      const te=tc-m.Ti,v=vEnd*Math.exp(-te/m.tauE);f=-v/1000/m.tauE;p=st.peep+Math.min(3,-f*1.2)*Math.exp(-te/.1);
+      c=Et*(1-Math.exp(-te/kc))*(.88+.12*te/m.Te)/sT;
+    }
+    P.push([t,p]);F.push([t,f*60]);K.push([t,c]);
+  }
+  const pMax=Math.max(30,Math.ceil((Math.max(...P.map(x=>x[1]))+4)/10)*10);
+  const nice=v=>v<=20?Math.ceil(v/5)*5:v<=60?Math.ceil(v/10)*10:Math.ceil(v/20)*20;
+  const fHi=nice(Math.max(20,Math.max(...F.map(x=>x[1]))*1.2)),fLo=-nice(Math.max(15,-Math.min(...F.map(x=>x[1]))*1.15));
+  const cMax=Math.max(8,Math.ceil(Et+1.5));
+  const sx=t=>L+t/tot*(W-L-Rm),H=tops[2]+bh+22;
+  const step=tot<=6?1:tot<=12?2:5,gw=Math.max(6,(W-L-Rm)*.3/tot);let grid='';
+  for(let t=0;t<=tot+1e-6;t+=step){const x=sx(t).toFixed(1);grid+=`<line x1="${x}" x2="${x}" y1="${tops[0]}" y2="${tops[2]+bh}" style="stroke:var(--mon-dim)" stroke-opacity=".14"/><text x="${x}" y="${H-4}" text-anchor="middle">${t} s</text>`;}
+  let SY;const band=(arr,y0,lo,hi,col,lab,zero,mid,split)=>{
+    const sy=split?(v=>{v=clamp(v,lo,hi);const z=y0+bh*split;return v>=0?z-v/hi*bh*split:z+v/lo*bh*(1-split);}):(v=>y0+bh-(clamp(v,lo,hi)-lo)/(hi-lo)*bh);
+    SY=sy;const pd=arr.map((p,i)=>(i?'L':'M')+sx(p[0]).toFixed(1)+' '+sy(p[1]).toFixed(1)).join(' ');
+    return `<rect x="${L}" y="${y0}" width="${W-L-Rm}" height="${bh}" style="fill:var(--mon2)" fill-opacity=".35"/>
+      ${mid!=null?`<line x1="${L}" x2="${W-Rm}" y1="${sy(mid)}" y2="${sy(mid)}" style="stroke:var(--mon-dim)" stroke-opacity=".18" stroke-dasharray="3 4"/><text x="${L-5}" y="${sy(mid)+4}" text-anchor="end">${mid}</text>`:''}
+      <line x1="${L}" x2="${W-Rm}" y1="${sy(zero)}" y2="${sy(zero)}" style="stroke:var(--mon-dim)" stroke-opacity=".5"/>
+      <text x="${L-5}" y="${y0+10}" text-anchor="end">${hi}</text><text x="${L-5}" y="${sy(zero)+4}" text-anchor="end">${zero}</text>${lo<0?`<text x="${L-5}" y="${y0+bh}" text-anchor="end">${lo}</text>`:''}
+      <text x="${L+6}" y="${y0-6}" class="wl" style="fill:${col}">${lab}</text>
+      <path d="${pd} L${sx(arr.at(-1)[0]).toFixed(1)} ${sy(zero).toFixed(1)} L${sx(arr[0][0]).toFixed(1)} ${sy(zero).toFixed(1)} Z" style="fill:${col}" fill-opacity=".28"/>
+      <path d="${pd}" fill="none" style="stroke:${col}" stroke-width="2.2" stroke-linejoin="round"/>
+      ${sweepRect(L-gw,y0-1,gw,bh+2,W-Rm,tot,'var(--z-bg,var(--mon))',`<rect x="${L-gw}" y="${y0-1}" width="${gw}" height="${bh+2}" style="fill:var(--mon2)" fill-opacity=".35"/>`)}`;
+  };
+  const pband=band(P,tops[1],0,pMax,'var(--z-paw,var(--spo2))','Paw mbar',0,pMax/2),psy=SY;
+  /* Pplat visas inte som siffra på Zeus. I volymkontroll med paus syns platån på tryckkurvan; en streckad hjälplinje markerar nivån. */
+  const plat=st.mode==='VC'&&st.tplat>0?`<line x1="${L}" x2="${W-Rm}" y1="${psy(m.Pplat).toFixed(1)}" y2="${psy(m.Pplat).toFixed(1)}" style="stroke:var(--z-paw,var(--spo2))" stroke-opacity=".55" stroke-dasharray="6 5"/><text x="${W-Rm-4}" y="${(psy(m.Pplat)-4).toFixed(1)}" text-anchor="end" style="fill:var(--z-paw,var(--spo2))">platå ${r0(m.Pplat)}</text>`:'';
+  const fe=-m.vtrap/1000/m.tauE*60;
+  const fband=band(F,tops[2],fLo,fHi,'var(--z-flow,var(--mon-ink))','Flöde L/min',0,null,.5),fsy=SY;let note='';
+  if(Math.abs(fe)>2){
+    const z=fsy(0),y=fsy(fe);
+    for(let k=1;k*m.T<=tot+1e-6;k++){const x=sx(k*m.T);
+      note+=`<line x1="${x+.5}" x2="${x+.5}" y1="${z}" y2="${y}" style="stroke:var(--map)" stroke-width="2" stroke-dasharray="2 2"/><circle cx="${x}" cy="${y}" r="4" style="fill:var(--map)"/>`;}
+    note+=`<text x="${W-Rm}" y="${tops[2]-6}" text-anchor="end" class="wl" style="fill:var(--map)">Utandningen avbryts vid ${r0(fe)} L/min → auto-PEEP</text>`;
+  }
+  return `<svg class="wave" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurvor för luftvägstryck, flöde och koldioxid under ${tot} sekunder">${grid}
+    ${pband}${plat}
+    ${fband}
+    ${band(K,tops[0],0,cMax,'var(--z-co2,var(--tmp))','CO₂ kPa',0,Math.round(cMax/2))}${note}</svg>`;
+}
+function winBtns(){return `<div class="seg wseg" role="group" aria-label="Tidsfönster">${[6,12,20].map(w=>`<button data-win="${w}" class="${WIN===w?'on':''}">${w} s</button>`).join('')}</div>`;}
+
+/* ============ Ventilation: rendering ============ */
+function ventRender(){
+  const S=VS,C=VCASE;if(!C)return;const m=S.m,st=S.set,kg=m.VT/S.pbw,dis=S.done?'disabled':'';
+  byId('vv-vitals').innerHTML=`<span>TID <b>${S.t*C.stepMin}/${C.steps*C.stepMin}</b></span><span>SpO₂ <b style="color:var(--spo2)">${r0(S.spo2)}</b></span><span>EtCO₂ <b style="color:var(--tmp)">${fmt(S.etco2,1)}</b></span><span>MAP <b style="color:var(--map)">${r0(S.map)}</b></span><span>PULS <b style="color:var(--hr)">${r0(S.hr)}</b></span><span>PIP <b>${r0(m.Ppeak)}</b></span><span>VT <b>${r0(m.VT)}</b></span><button class="btn primary" data-vstep ${dis}>Kör ${C.stepMin} min ▸</button>`;
+  byId('vv-pmon').innerHTML=x3HTML(S,{who:VCASE.who,clock:simClock(S),T:m.T})+`<div class="devcap"><span><b>Patientmonitor (Philips X3).</b> Larmgränser enligt fabriksinställning för vuxen. Dessutom Extreme Tachy 140, Extreme Brady 30 och Desat 80. ABP larmar på systoliskt tryck.</span></div>`;
+  byId('vv-panel').innerHTML=zeusHTML(S,m)+`<div class="devcap"><span><b>Narkosapparat (Zeus).</b> Kurvor senaste ${WIN} s, ungefär ${fmt(WIN/m.T,1)} andetag. Larmgränser: Paw 40 mbar, MV 3–15 L/min, etCO₂ 3,5–6,5 kPa.</span>${winBtns()}</div>`;
+  const a=S.abg,stc=(v,lo,hi,t)=>`<span style="color:${v<lo||v>hi?'var(--crit)':'inherit'}">${t}</span>`;
+  byId('vv-labs').innerHTML=a?`<div class="lab"><b>Artärblodgas, tagen ${a.t*C.stepMin} min</b><div class="kv">${stc(a.ph,7.35,7.45,'pH '+fmt(a.ph,2))}${stc(a.paco2,4.5,6,'PaCO₂ '+fmt(a.paco2,1))}${stc(a.pao2,10,99,'PaO₂ '+fmt(a.pao2,1))}${stc(a.pao2/a.fio2,40,999,'P/F '+fmt(a.pao2/a.fio2)+' kPa')}${stc(a.be,-3,3,'BE '+fmt(a.be,1))}${stc(a.lak,0,2,'Laktat '+fmt(a.lak,1))}${stc(a.k,3.5,5,'K⁺ '+fmt(a.k,1))}</div></div>`
+    :'<div class="lab" style="color:var(--muted)">Ingen blodgas tagen ännu. Gastrycken anges i kPa.</div>';
+  const rows=[st.mode==='VC'?['vt','Tidalvolym',`${st.vt}`,`ml · ${fmt(st.vt/S.pbw,1)} ml/kg PBW (${S.pbw} kg)`]:['pinsp','Inspiratoriskt tryck',`${st.pinsp}`,'mbar över PEEP'],
+    ['rr','Andningsfrekvens',st.rr,'per minut'],['ie','I:E',ieTxt(st.ie),`Ti ${fmt(m.Ti,1)} s · Te ${fmt(m.Te,1)} s`],...(st.mode==='VC'?[['tplat','Paus % Tplat',st.tplat+' %',`andel av Ti · platå ${fmt(m.Ti*st.tplat/100,2)} s`]]:[]),['peep','PEEP',st.peep,'mbar'],['fio2','FiO₂',pct(st.fio2)+' %','']];
+  byId('vv-set').innerHTML=`<h3>Ventilatorinställningar</h3>
+    <div class="seg">${['VC','PC'].map(x=>`<button data-mode="${x}" class="${st.mode===x?'on':''}" ${dis}>${x==='VC'?'Volymkontroll':'Tryckkontroll'}</button>`).join('')}</div>
+    ${rows.map(([k,l,v,u])=>`<div class="srow"><span>${l}${u?`<small>${u}</small>`:''}</span><button data-k="${k}" data-d="-1" aria-label="Minska ${l}" ${dis}>−</button><output>${v}</output><button data-k="${k}" data-d="1" aria-label="Öka ${l}" ${dis}>+</button></div>`).join('')}
+    <p class="muted" style="font-size:.82rem">Ventilatorvärdena ändras direkt. Patientens värden ändras när tiden går. Trycken anges i mbar som på Zeus (1 mbar ≈ 1 cmH₂O).</p>`;
+  let h='';ventActs(C).forEach(x=>{if(x.h){h+=`<div class="acthead">${x.h}</div>`;return;}
+    const g=x.once&&S.given[x.id];h+=`<button class="act${g?' on':''}" data-va="${x.id}" ${S.done||g?'disabled':''}><span>${x.n}</span><small>${g?'Gjort':x.s}</small></button>`;});
+  byId('vv-acts').innerHTML=h;
+  byId('vv-step').disabled=S.done;
+  byId('vv-log').innerHTML=S.log.map(l=>`<li class="${l.ev?'ev':''}"><b>${l.t} min</b><span>${l.txt}</span></li>`).join('');
+  const sum=byId('vv-sum');
+  if(!S.done){sum.hidden=true;return;}
+  const F=C.fb(S,S.H),sc=F.filter(f=>f[0]!==null),good=sc.filter(f=>f[0]).length,last=S.H.at(-1);
+  if(!S.saved){S.saved=1;saveBest(C.id,good,sc.length);}
+  sum.hidden=false;
+  sum.innerHTML=`<h2>${S.collapse?'Patienten fick hjärtstopp':'Fallet avslutat'}</h2>
+   <div class="stats">${[['SpO₂',r0(S.spo2)+' %',`FiO₂ ${pct(st.fio2)} %`],['PaCO₂',fmt(S.paco2,1)+' kPa','pH '+fmt(S.ph,2)],['Ppeak',r0(m.Ppeak)+' cmH₂O','Pplat '+r0(m.Pplat)],['ΔP',r0(m.dP)+' cmH₂O','PEEP '+st.peep],['VT',fmt(last.vtkg,1)+' ml/kg','ideal kroppsvikt'],['MAP',r0(S.map)+' mmHg','']].map(([a,b,c])=>`<div class="stat"><small>${a}</small><b>${b}</b><i>${c}</i></div>`).join('')}</div>
+   <p><b>${good} av ${sc.length}</b> principer uppfyllda.</p>
+   <div class="fbk">${F.map(f=>`<div class="${f[0]===null?'i':''}"><span style="color:${f[0]===null?'var(--muted)':f[0]?'var(--ok)':'var(--crit)'};font-weight:700">${f[0]===null?'ℹ':f[0]?'✓':'✗'}</span><span>${f[1]}</span></div>`).join('')}</div>
+   <div class="row"><button class="btn primary" id="vv-again">Spela fallet igen</button><a class="btn" href="#">Välj ett annat fall</a></div>`;
+  byId('vv-again').addEventListener('click',()=>{startVent(C);window.scrollTo(0,0);});
+}
+function renderVentBrief(C){
+  const S=ventInit(C),m=S.m,st=C.set;
+  byId('v-brief').innerHTML=`<div class="brief">
+    <a class="back" href="#">← Alla fall</a>
+    <p class="eyebrow">Ventilation · ${C.tag} · Svårighet ${C.lvl} av 3</p>
+    <h1>${C.title}</h1>
+    <p class="who">${C.who} · ideal kroppsvikt ${S.pbw} kg</p>
+    <p class="lead">${C.story}</p>
+    <div class="stats">${[['SpO₂',r0(S.spo2)+' %'],['EtCO₂',fmt(S.etco2,1)+' kPa'],['Ppeak',r0(m.Ppeak)+' cmH₂O'],['Puls',r0(S.hr)],['MAP',r0(S.map)+' mmHg']].map(([a,b])=>`<div class="stat"><small>${a}</small><b>${b}</b></div>`).join('')}</div>
+    <p class="muted">Ventilatorn just nu: ${st.mode==='VC'?'volymkontroll':'tryckkontroll'}, VT ${st.vt} ml (${fmt(st.vt/S.pbw,1)} ml/kg ideal kroppsvikt), frekvens ${st.rr}, I:E ${ieTxt(st.ie)}, PEEP ${st.peep}, FiO₂ ${pct(st.fio2)} %.</p>
+    <h2>Det här vet du</h2>
+    <ul class="facts">${C.facts.map(f=>`<li>${f}</li>`).join('')}</ul>
+    <div class="row"><button class="btn primary big" id="go">Starta ▸</button><span class="muted">${C.steps} steg à ${C.stepMin} minuter · ${C.steps*C.stepMin} minuter</span></div>
+    <div class="callout warn">Förenklad enkompartmentsmodell för att visa principer. Siffrorna är inte exakta.</div>
+  </div>`;
+  byId('go').addEventListener('click',()=>{startVent(C);location.hash='sim/'+C.id;});
+}
+
+byId('vv-panel').addEventListener('click',e=>{const b=e.target.closest('[data-win]');if(!b)return;WIN=+b.dataset.win;ventRender();});
+byId('vv-set').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;if(b.dataset.mode)setMode(b.dataset.mode);else if(b.dataset.k)chg(b.dataset.k,+b.dataset.d);});
+byId('vv-acts').addEventListener('click',e=>{const b=e.target.closest('[data-va]');if(b)vAct(b.dataset.va);});
+byId('vv-step').addEventListener('click',ventStep);
+byId('vv-reset').addEventListener('click',()=>startVent(VCASE));
+byId('vv-vitals').addEventListener('click',e=>{if(e.target.closest('[data-vstep]'))ventStep();});
+byId('vv-info').addEventListener('click',e=>{const p=byId('vv-brief'),o=p.hidden;p.hidden=!o;e.currentTarget.setAttribute('aria-expanded',o);if(o)window.scrollTo({top:0,behavior:'smooth'});});
+route();
+</script>
+
+<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js'))</script>
+</body></html>
