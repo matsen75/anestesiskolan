@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Anestesiskolan</title>
-<meta name="description" content="Kurser, fallsimulatorer och spel i anestesi: vätska, blödning, respiration, ventilator och RSI.">
+<meta name="description" content="Kurser och fallsimulatorer i anestesi: vätska, blödning, respiration och ventilator.">
 <meta name="theme-color" content="#0A746F">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
@@ -92,19 +92,13 @@ main{max-width:1000px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,
   </section>
 
   <section class="sect">
-    <h2>Fall och spel</h2>
+    <h2>Fall</h2>
     <div class="grid">
       <a class="mod" href="fall.html" style="--c:var(--c-fall)">
         <span class="ic" aria-hidden="true"><svg viewBox="0 0 32 32"><rect x="3" y="6" width="26" height="18" rx="3" fill="var(--c)" opacity=".85"/><path d="M6 16h5l2-5 3 9 2-6 2 2h6" stroke="#fff" stroke-width="2" fill="none" stroke-linejoin="round" stroke-linecap="round"/><path d="M12 28h8" stroke="var(--c)" stroke-width="2.6" stroke-linecap="round"/></svg></span>
         <h3>Fallsimulator</h3>
         <p>Spela patientfall i realtid: blödning och vätska i steg om 5 minuter, ventilation med narkosapparat och monitor i steg om 2 minuter.</p>
         <span class="meta" data-t="fall"></span>
-      </a>
-      <a class="mod" href="rsi.html" style="--c:var(--c-rsi)">
-        <span class="ic" aria-hidden="true"><img src="icons/logo.png" alt="" style="width:40px;height:40px"></span>
-        <h3>RSI-triage</h3>
-        <p>Bedöm aspirations- och hypoxirisk och välj rätt RSI-nivå och åtgärder. Med extraspel om sugkatetrar.</p>
-        <span class="meta" data-t="rsi"></span>
       </a>
     </div>
   </section>
@@ -126,8 +120,6 @@ main{max-width:1000px;margin:0 auto;padding:calc(28px + env(safe-area-inset-top,
   prog('vent','vent-done',12);
   const fb=get('fs-best',{})||{},n=Object.keys(fb).length;
   set('[data-t="fall"]',n?`${n} fall spelade`:'Inte spelat ännu');
-  const rb=+get('rsiBest',0)||0;
-  set('[data-t="rsi"]',rb?`Rekord ${rb} %`:'Inte spelat ännu');
   const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
   if(!standalone){
     const ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);

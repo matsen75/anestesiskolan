@@ -1,7 +1,7 @@
 {
   "name": "Anestesiskolan",
   "short_name": "Anestesiskolan",
-  "description": "Kurser, fallsimulatorer och spel i anestesi: vätska, blödning, respiration, ventilator och RSI.",
+  "description": "Kurser och fallsimulatorer i anestesi: vätska, blödning, respiration och ventilator.",
   "lang": "sv",
   "id": "./",
   "start_url": "./",
@@ -16,7 +16,6 @@
   ],
   "shortcuts": [
     { "name": "Fallsimulator", "url": "fall.html" },
-    { "name": "RSI-triage", "url": "rsi.html" },
     { "name": "Respiration och ventilator", "url": "ventilation.html" },
     { "name": "Vätskeskola", "url": "vatska.html" }
   ]
