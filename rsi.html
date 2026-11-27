@@ -4,12 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RSI-triage</title>
-<meta http-equiv="refresh" content="0; url=https://matsen75.github.io/rsi-triage/?v=8">
-<link rel="canonical" href="https://matsen75.github.io/rsi-triage/?v=8">
+<meta http-equiv="refresh" content="4; url=https://matsen75.github.io/rsi-triage/?v=9">
 <style>body{margin:0;font:17px/1.5 system-ui,sans-serif;background:#eef4f4;color:#0c2a30;display:grid;place-items:center;min-height:100vh;padding:16px;text-align:center}a{color:#0e5a66;font-weight:600}</style>
 </head>
 <body>
-<p>RSI-triage är en egen app: <a href="https://matsen75.github.io/rsi-triage/?v=8">öppna RSI-triage</a>.</p>
-<script>location.replace('https://matsen75.github.io/rsi-triage/?v=8')</script>
+<p>RSI-triage är en egen app: <a href="https://matsen75.github.io/rsi-triage/?v=9">öppna RSI-triage</a>.</p>
+<script>
+// Webbläsare kan ha kvar en gammal version av /rsi-triage/ som skickade hit. Hämta om den förbi cachen innan vi går dit.
+Promise.all(['/rsi-triage/','/rsi-triage/index.html','/rsi-triage/sw.js'].map(u=>fetch(u,{cache:'reload'}).catch(()=>{})))
+  .finally(()=>location.replace('https://matsen75.github.io/rsi-triage/?v=9'));
+</script>
 </body>
 </html>
