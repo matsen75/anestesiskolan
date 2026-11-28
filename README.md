@@ -2,8 +2,6 @@
 
 Kurser och fallsimulatorer i anestesi, samlade i en installerbar webbapp.
 
-Öppna: https://matsen75.github.io/anestesiskolan/
-
 | Sida | Innehåll |
 |---|---|
 | `index.html` | Startsida |
